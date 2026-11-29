@@ -2,6 +2,7 @@
 <metadata>
     <name>M4S · 狡雷 | Isaac LAN API 示例 Mod</name>
     <directory>m4s_storm_circuit</directory>
+    <id>3847952964</id>
     <description>这是一个 Isaac LAN API 示例 Mod，把《最终幻想 XIV》的 M4S「狡雷」做成了《以撒的结合》的四人联机挑战。开发者可以从源码看到，怎样向联机大厅注册挑战、把房主判定的战斗机制同步给客机，以及在每位玩家的屏幕上绘制队伍血条和状态图标。
 
 四位玩家都需要安装 Isaac LAN 并启用本 Mod。房主在联机大厅选择「M4S 狡雷（简单）」或「M4S 狡雷（困难）」。简单版会标出危险区域和建议站位，困难版需要观察 Boss 的动作、读条和点名。
