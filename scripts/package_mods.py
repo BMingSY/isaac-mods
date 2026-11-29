@@ -22,6 +22,14 @@ def package_mod(mod: Path) -> Path:
     if not (mod / "main.lua").is_file():
         raise ValueError(f"{mod.name}: missing main.lua")
 
+    if mod.name == "m4s_storm_circuit":
+        music = ET.parse(mod / "content" / "music.xml").getroot()
+        music_dir = mod / "resources" / music.get("root", "")
+        for track in music.findall("track"):
+            for filename in (track.get("intro"), track.get("path")):
+                if filename and not (music_dir / filename).is_file():
+                    raise ValueError(f"{mod.name}: missing music file {filename}")
+
     files = []
     for path in sorted(mod.rglob("*")):
         if path.is_symlink():

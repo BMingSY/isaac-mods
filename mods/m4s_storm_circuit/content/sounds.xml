@@ -1,0 +1,8 @@
+<sounds root="sfx/">
+    <sound name="Storm Circuit Charge"><sample path="m4s_charge.wav" weight="1"/></sound>
+    <sound name="Storm Circuit Impact"><sample path="m4s_impact.wav" weight="1"/></sound>
+    <sound name="Storm Circuit Revive"><sample path="m4s_revive.wav" weight="1"/></sound>
+    <sound name="Storm Circuit Clear"><sample path="m4s_clear.wav" weight="1"/></sound>
+    <sound name="Storm Circuit Fault"><sample path="m4s_fault.wav" weight="1"/></sound>
+    <sound name="Storm Circuit Tick"><sample path="m4s_tick.wav" weight="1"/></sound>
+</sounds>

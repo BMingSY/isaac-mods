@@ -1,0 +1,5 @@
+<music root="music/">
+    <track name="Storm Circuit - Give it All" intro="m4s_give_it_all_intro.ogg" path="m4s_give_it_all_loop.ogg" loop="true"/>
+    <track name="Storm Circuit - A Risky Bet" intro="m4s_a_risky_bet_intro.ogg" path="m4s_a_risky_bet_loop.ogg" loop="true"/>
+    <track name="Storm Circuit - Standby" path="m4s_standby.ogg" loop="true"/>
+</music>

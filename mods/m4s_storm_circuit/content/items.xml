@@ -1,0 +1,9 @@
+<items gfxroot="gfx/items/" version="1">
+    <active id="1" name="Storm Circuit Sprint" description="Sprint" gfx="m4s_storm_circuit_sprint.png"
+        maxcharges="1800" chargetype="timed" initcharge="1800" quality="2" hidden="true"
+        craftquality="-1" tags="quest noeden"/>
+    <active id="2" name="Storm Circuit Lance Charge" description="Every fifth tear strikes threefold" gfx="m4s_storm_circuit_lance.png"
+        maxcharges="1800" chargetype="timed" initcharge="1800" quality="2" hidden="true" craftquality="-1" tags="quest noeden"/>
+    <active id="3" name="Storm Circuit Battle Litany" description="Raise party damage" gfx="m4s_storm_circuit_litany.png"
+        maxcharges="3600" chargetype="timed" initcharge="3600" quality="2" hidden="true" craftquality="-1" tags="quest noeden"/>
+</items>
