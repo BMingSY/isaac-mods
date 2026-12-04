@@ -38,12 +38,22 @@ tools/ModUploader/ModUploader.exe
 
 [All Items Into One](https://steamcommunity.com/sharedfiles/filedetails/?id=3825974753) 已作为独立条目发布，四个效果 Mod 的迁移说明均链接到该条目。后续更新沿用各自的创意工坊 ID。已确认文案若再次修改，仍需重新审阅。
 
-## 大地巡旅和东方幻想曲的 LAN 适配包
+## 普通忏悔的 Isaac LAN 适配包
 
-两个独立条目的首次发布安排在含 [Mod 状态同步接口](https://github.com/BMingSY/isaac-lan/pull/247) 的 Isaac LAN 正式版之后。`isaac_lan_terra` 和 `isaac_lan_reverie` 的 `metadata.xml` 分别保存 2026-12-04 已确认的工坊标题和完整说明。预览图位于各自的 `assets/<目录名>/preview.png`。
+每个原 Mod 对应一个独立的创意工坊条目。房主和客机订阅相同的适配包，并启用页面列出的原 Mod 和前置。
 
-## 普通忏悔的 REPENTOGON 联机适配
+| 原 Mod | 适配包目录 | 创意工坊 ID |
+| --- | --- | --- |
+| [明日方舟·大地巡旅](https://steamcommunity.com/sharedfiles/filedetails/?id=3631023221) | [isaac_lan_terra](https://github.com/BMingSY/isaac-mods/tree/main/mods/isaac_lan_terra) | [3850648769](https://steamcommunity.com/sharedfiles/filedetails/?id=3850648769) |
+| [幻想曲·东方的结合](https://steamcommunity.com/sharedfiles/filedetails/?id=2538556220) | [isaac_lan_reverie](https://github.com/BMingSY/isaac-mods/tree/main/mods/isaac_lan_reverie) | [3850649021](https://steamcommunity.com/sharedfiles/filedetails/?id=3850649021) |
+| [Lazy MattPack](https://steamcommunity.com/sharedfiles/filedetails/?id=3408993906) | [isaac_lan_lazy_mattpack](https://github.com/BMingSY/isaac-mods/tree/main/mods/isaac_lan_lazy_mattpack) | [3850649145](https://steamcommunity.com/sharedfiles/filedetails/?id=3850649145) |
+| [Repentance Plus!](https://steamcommunity.com/sharedfiles/filedetails/?id=2627014611) | [isaac_lan_repentance_plus_mod](https://github.com/BMingSY/isaac-mods/tree/main/mods/isaac_lan_repentance_plus_mod) | [3850649251](https://steamcommunity.com/sharedfiles/filedetails/?id=3850649251) |
+| [Unique Progress Bar Icon](https://steamcommunity.com/sharedfiles/filedetails/?id=3228200009) | [isaac_lan_unique_progress_bar_icon](https://github.com/BMingSY/isaac-mods/tree/main/mods/isaac_lan_unique_progress_bar_icon) | [3850649404](https://steamcommunity.com/sharedfiles/filedetails/?id=3850649404) |
+| [Ambush Spawn Indicators](https://steamcommunity.com/sharedfiles/filedetails/?id=3445014938) | [isaac_lan_ambush_spawn_indicators](https://github.com/BMingSY/isaac-mods/tree/main/mods/isaac_lan_ambush_spawn_indicators) | [3850649568](https://steamcommunity.com/sharedfiles/filedetails/?id=3850649568) |
+| [Bael](https://steamcommunity.com/sharedfiles/filedetails/?id=3086775418) | [isaac_lan_bael](https://github.com/BMingSY/isaac-mods/tree/main/mods/isaac_lan_bael) | [3850649779](https://steamcommunity.com/sharedfiles/filedetails/?id=3850649779) |
+| [Last Judgement](https://steamcommunity.com/sharedfiles/filedetails/?id=3343815332) | [isaac_lan_last_judgement](https://github.com/BMingSY/isaac-mods/tree/main/mods/isaac_lan_last_judgement) | [3850649917](https://steamcommunity.com/sharedfiles/filedetails/?id=3850649917) |
+| [东方幻想曲：拾遗](https://steamcommunity.com/sharedfiles/filedetails/?id=3387954355) | [isaac_lan_reverie_mgo](https://github.com/BMingSY/isaac-mods/tree/main/mods/isaac_lan_reverie_mgo) | [3850650241](https://steamcommunity.com/sharedfiles/filedetails/?id=3850650241) |
 
-2026-12-04 已确认七个独立工坊条目的完整标题和说明。每个条目使用对应适配目录的 `metadata.xml` 和 `assets/<目录名>/preview.png`，在含状态同步接口的 Isaac LAN 正式版发布后分别上架。[原 Mod 与适配目录对照](https://github.com/BMingSY/isaac-mods/blob/main/docs/repentogon-lan.md)
+各目录的 `metadata.xml` 保存发布版本和工坊 ID，预览图位于对应的 `assets/<目录名>/preview.png`。后续更新沿用表中的条目。[大地巡旅与东方幻想曲的同步范围](https://github.com/BMingSY/isaac-mods/blob/main/docs/isaac-lan-adapters.md) · [REPENTOGON 适配清单](https://github.com/BMingSY/isaac-mods/blob/main/docs/repentogon-lan.md)
 
 工具使用参考：[Isaac Blueprints 上传教程](https://isaacblueprints.com/tutorials/crash_course/uploading_a_mod/)。

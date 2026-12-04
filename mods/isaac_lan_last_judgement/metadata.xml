@@ -2,6 +2,7 @@
 <metadata>
     <name>Isaac LAN 联机适配：Last Judgement</name>
     <directory>isaac_lan_last_judgement</directory>
+    <id>3850649917</id>
     <description>同步 Mama Plum 和 AIDS 的阶段与计时。分房遇到这两种 Boss 时，死亡演出中的实体由房主生成。
 
 适用于普通《忏悔》和 REPENTOGON 1.0.12e。房主和客机都需启用 Custom Stage API、Last Judgement 和本适配包，并使用带 Mod 状态同步接口的 Isaac LAN。</description>

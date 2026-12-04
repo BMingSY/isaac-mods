@@ -1,6 +1,6 @@
 # 普通忏悔的 Isaac LAN 适配包
 
-房主和所有客机使用同一套原 Mod、依赖和适配包。在普通《忏悔》J835 中，把所需适配包的 ZIP 解压到游戏的 `mods` 目录，再从 Mods 菜单启用。大地巡旅需要 REPENTOGON，东方幻想曲需要 CuerLib。Isaac LAN 需要提供 [RegisterState 接口](https://github.com/BMingSY/isaac-lan/blob/main/docs/mod-api-reference.md)。
+房主和所有客机使用同一套原 Mod、依赖和适配包。在普通《忏悔》J835 中，从创意工坊订阅对应的适配包，再从 Mods 菜单启用。手动安装时，把 ZIP 解压到游戏的 `mods` 目录。大地巡旅需要 REPENTOGON，东方幻想曲需要 CuerLib。两个适配包都需要支持 `RegisterState` 的 Isaac LAN。[接口说明](https://github.com/BMingSY/isaac-lan/blob/main/docs/mod-api-reference.md) · [各适配包的工坊链接](https://github.com/BMingSY/isaac-mods/blob/main/docs/steam-workshop.md#普通忏悔的-isaac-lan-适配包)
 
 | 适配包 | 共享数据 | 每具角色身体的数据 |
 | --- | --- | --- |

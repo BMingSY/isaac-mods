@@ -1,6 +1,6 @@
 # 普通忏悔的 REPENTOGON 联机适配
 
-七个适配包各自安装和发布。房主和客机选择同一款原 Mod、它的前置和对应的适配包，使用普通《忏悔》J835、REPENTOGON 1.0.12e 及带 Mod 状态同步接口的 Isaac LAN。每个 ZIP 可以单独解压到游戏的 Mod 目录。大地巡旅和东方幻想曲本体沿用各自的独立适配包。[REPENTOGON 1.0.12e](https://github.com/TeamREPENTOGON/REPENTOGON/releases/tag/1.0.12e) · [Isaac LAN 状态接口](https://github.com/BMingSY/isaac-lan/pull/247)
+七个适配包各自安装和发布。房主和客机选择同一款原 Mod、它的前置和对应的适配包，使用普通《忏悔》J835、REPENTOGON 1.0.12e 及带 Mod 状态同步接口的 Isaac LAN。每个适配包都可从创意工坊单独订阅，也可将 ZIP 解压到游戏的 Mod 目录。大地巡旅和东方幻想曲本体沿用各自的独立适配包。[REPENTOGON 1.0.12e](https://github.com/TeamREPENTOGON/REPENTOGON/releases/tag/1.0.12e) · [Isaac LAN 状态接口](https://github.com/BMingSY/isaac-lan/pull/247) · [各适配包的工坊链接](https://github.com/BMingSY/isaac-mods/blob/main/docs/steam-workshop.md#普通忏悔的-isaac-lan-适配包)
 
 ## 工坊范围
 
