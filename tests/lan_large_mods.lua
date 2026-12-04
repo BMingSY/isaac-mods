@@ -1,0 +1,231 @@
+-- From the repository root: lua tests/lan_large_mods.lua ISAAC_LAN TERRA REVERIE CUERLIB
+-- The last three paths are unpacked upstream mods. Load their real data accessors
+-- and our packaged entry points in two separate Lua environments.
+local lanRoot, terraRoot, reverieRoot, cuerRoot = table.unpack(arg)
+assert(cuerRoot, "expected paths to isaac-lan, Terra, Reverie and CuerLib")
+local runtime = dofile(lanRoot .. "/tests/fixtures/api_runtime.lua")(lanRoot)
+local codec = dofile(lanRoot .. "/src/bridge/sync/codec.lua")
+local function noop() end
+local function enumerators()
+    local index = 0
+    return setmetatable({}, { __index = function(tbl, key)
+        index = index + 1
+        tbl[key] = index
+        return index
+    end })
+end
+
+local function setup(slot)
+    local peer = runtime.peer(slot)
+    local env = peer.env
+    local function module(root, path)
+        return assert(loadfile(root .. "/" .. path .. ".lua", "t", env))()
+    end
+    env.REPENTOGON = true
+    env.RegisterMod = function(name) return { Name = name, AddCallback = noop, AddPriorityCallback = noop } end
+    for _, name in ipairs({
+        "ModCallbacks", "CallbackPriority", "PlayerType", "CollectibleType", "TrinketType", "CacheFlag",
+        "PickupPrice", "PillEffect", "ActiveSlot", "EntityType", "PickupVariant", "ItemConfig", "ItemType",
+    }) do env[name] = enumerators() end
+    local function id() return 1 end
+    setmetatable(env.Isaac, { __index = { GetPlayerTypeByName = id, GetItemIdByName = id, GetCardIdByName = id,
+        GetCostumeIdByPath = id, GetItemConfig = function() return {} end } })
+    local oldGame = env.Game
+    env.Game = function()
+        local game = oldGame()
+        game.GetSeeds = function() return { GetStartSeed = function() return 901 end } end
+        return game
+    end
+    local function body(seed)
+        return {
+            hash = seed, rngSeed = seed, GetPlayerType = id, ToPlayer = function(self) return self end,
+            Exists = function() return true end, AddCustomCacheTag = noop, AddCacheFlags = noop, EvaluateItems = noop,
+            GetPlayerIndex = function() return seed end, GetCollectibleNum = function() return 0 end,
+            GetCollectibleRNG = function(self) return { GetSeed = function() return self.rngSeed end } end,
+            IsSubPlayer = function() return false end, GetData = function(self)
+                self.data = self.data or {}
+                return self.data
+            end,
+        }
+    end
+    -- Different native indices and different collectible RNG seeds on each peer.
+    peer.actors = slot == 0 and { body(12), body(11), body(13) } or { body(81), body(83), body(82) }
+    local indices = slot == 0 and { 1, 0, 2 } or { 0, 2, 1 }
+    env._IsaacLan.api_actors = function()
+        return { { index = indices[1], owner = 1, role = 1 }, { index = indices[2], owner = 2, role = 1 },
+            { index = indices[3], owner = 2, role = 2 } }
+    end
+    peer.byBody = { peer.actors[indices[1] + 1], peer.actors[indices[2] + 1], peer.actors[indices[3] + 1] }
+
+    local terra = env.RegisterMod("Arknights : Terra, a Journey", 1)
+    env.ATJ = terra
+    local callbacks, saveWrites, resourceEvents = {}, 0, 0
+    local event = { Add = noop, Run = function() resourceEvents = resourceEvents + 1 end }
+    terra.Callbacks = { Callbacks = { EvaluateHeartLimit = event } }
+    terra.AddPriorityCallback = function(_, name, order, fn)
+        if order == -10000000 then callbacks[name] = fn end
+    end
+    terra.AddCallback = function(_, name, fn)
+        if name == env.ModCallbacks.MC_POST_GLOWING_HOURGLASS_SAVE
+            or name == env.ModCallbacks.MC_POST_GLOWING_HOURGLASS_LOAD then callbacks[name] = fn end
+    end
+    terra.HasData = function() return false end
+    terra.SaveData = function() saveWrites = saveWrites + 1 end
+    peer.hud = {}
+    terra.ExtraResourceHUD = { Register = function(key, row) peer.hud[key] = row end }
+    local cache = { json = { encode = function() return "{}" end } }
+    env.require = function(name)
+        if not cache[name] then
+            if name:match("^scripts%.callbacks%.") or name:match("^scripts%.effects%.") then return event end
+            cache[name] = module(terraRoot, name:gsub("%.", "/"))
+        end
+        return cache[name]
+    end
+    local save = env.require("scripts.mechanics.sl_savedata")
+    terra.SaveManager = save
+    terra.ExtraResources = env.require("scripts.mechanics.extra_resources")
+    module(terraRoot, "scripts/mechanics/stats")
+    module(terraRoot, "scripts/characters/mostima")
+    callbacks[env.ModCallbacks.MC_POST_GAME_STARTED](terra, false)
+    peer.terra, peer.saveWrites, peer.resourceEvents = terra,
+        function() return saveWrites end, function() return resourceEvents end
+    peer.hourglass = function(name) callbacks[env.ModCallbacks[name]](terra, 1) end
+
+    local reverie = env.RegisterMod("Reverie", 1)
+    local lib = { GlobalData = {}, PlayersData = {}, TempGlobalData = {}, NewClass = function() return {} end }
+    env.LIB, env.CuerLib, env.Reverie, env.THI = lib, lib, reverie, reverie
+    lib.Table = module(cuerRoot, "cuerlib/class/helpers/table")
+    lib.Players = { GetPlayerId = function(player) return player:GetCollectibleRNG(1):GetSeed() end }
+    lib.Savedata = { SetModConfig = function(_, _, config) peer.saveConfig = config end }
+    local addon = { Mod = reverie, DataName = "REVERIE" }
+    reverie.CuerLibAddon = addon
+    module(cuerRoot, "cuerlib/mod_addon/classes")(addon)
+    module(cuerRoot, "cuerlib/mod_addon/data")(addon)
+    addon.ModComponents = module(cuerRoot, "cuerlib/mod_addon/class/mod_components")(addon)
+    env.ModCard = function(...) return addon.ModComponents.ModCard:New(...) end
+    env.ModItem = function(...) return addon.ModComponents.ModItem:New(...) end
+    peer.stone = module(reverieRoot, "scripts/pockets/a_small_stone")
+    peer.fury = module(reverieRoot, "scripts/items/th14/wild_fury")
+    peer.satori = addon.ModComponents.ModPlayer:New("Satori", true, "SatoriB")
+    peer.reverie = reverie
+
+    local function observe(mod, workshopId)
+        peer.modInfo = { directory = workshopId, workshopId = workshopId, metadataVersion = "test", sourceHash = "" }
+        peer.bridge.registry.observeMod(mod, "@" .. workshopId .. "/main.lua")
+    end
+    local function packages()
+        module(".", "mods/isaac_lan_terra/main")
+        module(".", "mods/isaac_lan_reverie/main")
+    end
+    if slot == 0 then packages() end
+    observe(terra, "3631023221")
+    observe(reverie, "2538556220")
+    if slot == 1 then packages() end
+    peer.bridge.registry.poll()
+    for _, entry in ipairs(peer.api:GetAdapters()) do assert(entry.state == "active", entry.reason) end
+    assert(#peer.api:GetAdapters() == 2)
+    return peer
+end
+
+local host, guest = setup(0), setup(1)
+local function transfer()
+    host.bridge.commit()
+    local data = host.bridge.states.capture()
+    guest.bridge.commit(codec.decode(codec.encode(data)))
+    for _, peer in ipairs({ host, guest }) do
+        for _, line in ipairs(peer.logs) do
+            assert(not line:find("state_disabled=") and not line:find("state_clear_error="), line)
+        end
+    end
+end
+local hostSave, guestSave = host.terra.SaveManager, guest.terra.SaveManager
+local hostAddon, guestAddon = host.reverie.CuerLibAddon, guest.reverie.CuerLibAddon
+local resourceHost, resourceGuest = host.terra.ExtraResources, guest.terra.ExtraResources
+local function setHost()
+    host.stone:SetUsedTimes(7)
+    hostAddon:SetGlobalField(false, "RAINBOW_CARD", "HasEffect")
+    hostSave.SetSession("Mostima_DelayQueue", { ["1"] = { { delay = 3 } }, ["0"] = { { delay = 4 } } })
+    hostSave.SetSession("PlayerStatsData", { ["11"] = { dmg = 2 }, ["13"] = { luck = 4 } })
+    for i, player in ipairs(host.byBody) do
+        host.terra.StatsManager.PersistentIntelligence(player, i * 3, false)
+        hostAddon:SetPlayerField(player, -i, "SatoriB", "Addiction")
+        host.fury:SetEffectTimeout(player, i * 9)
+    end
+    for _, key in pairs(resourceHost.Type) do resourceHost.Set(key, 1) end
+end
+guestAddon:SetGlobalField(-9, "A_SMALL_STONE", "Times")
+guestAddon:SetPlayerField(guest.byBody[2], 72, "SatoriB", "Addiction")
+setHost()
+local writes, events = guest.saveWrites(), guest.resourceEvents()
+transfer()
+transfer()
+assert(guest.stone:GetUsedTimes() == 7)
+assert(guestAddon.ModComponents.ModPart:New("Rainbow", "RAINBOW_CARD"):GetGlobalField("HasEffect") == false)
+assert(guest.saveConfig.GetGlobalData().A_SMALL_STONE.Times == -9)
+assert(guest.saveConfig.GetPlayerData(guest.byBody[2]).SatoriB.Addiction == 72)
+for i, player in ipairs(guest.byBody) do
+    assert(guest.terra.StatsManager.GetPersistentIntelligence(player) == i * 3)
+    assert(guest.fury:GetEffectTimeout(player) == i * 9)
+    assert(guest.satori:GetData(player, false).Addiction == -i)
+    guest.satori:GetData(player, true).Addiction = 87
+    assert(guest.satori:GetPlayerField(player, "Addiction") == -i)
+end
+assert(guest.terra.Characters.Mostima.GetDelayCounts(guest.byBody[1])[3] == 1)
+assert(guest.terra.Characters.Mostima.GetDelayCounts(guest.byBody[2])[4] == 1)
+assert(guestSave.GetSession("PlayerStatsData")["83"].luck == 4)
+for _, key in pairs(resourceGuest.Type) do
+    resourceGuest.Add(key, 8)
+    assert(resourceGuest.Get(key) == 1)
+end
+assert(guest.hud.Miracle.GetValue(guest.byBody[2]) == 1)
+guest.byBody[3].rngSeed = 333
+assert(guestSave.GetSession("PlayerStatsData")["333"].luck == 4)
+assert(guestSave.GetSession("PlayerStatsData")["83"] == nil)
+assert(guest.saveWrites() == writes and guest.resourceEvents() == events)
+guest.stone:SetUsedTimes(100)
+assert(guest.stone:GetUsedTimes() == 7)
+guestSave.SetSession("ATJ_PlayerIntelligence", {})
+assert(next(guestSave.GetBatch("Session").ATJ_PlayerIntelligence or {}) == nil)
+guestSave.SetSession("Unrelated", 51)
+assert(guestSave.GetSession("Unrelated") == 51)
+
+host.hourglass("MC_POST_GLOWING_HOURGLASS_SAVE")
+resourceHost.Set("Miracle", 16)
+transfer()
+assert(guest.hud.Miracle.GetValue(guest.byBody[2]) == 16)
+host.hourglass("MC_POST_GLOWING_HOURGLASS_LOAD")
+host.epoch, guest.epoch = 2, 2
+hostSave.SetSession("Mostima_DelayQueue", nil)
+hostSave.SetSession("ATJ_PlayerIntelligence", nil)
+hostAddon:SetGlobalField(nil, "A_SMALL_STONE")
+hostAddon:SetPlayerField(host.byBody[2], nil, "SatoriB")
+transfer()
+assert(guest.hud.Miracle.GetValue(guest.byBody[2]) == 1)
+assert(guest.stone:GetUsedTimes() == 0)
+assert(guest.terra.Characters.Mostima.GetDelayCounts(guest.byBody[1])[3] == 0)
+assert(guest.terra.StatsManager.GetPersistentIntelligence(guest.byBody[2]) == 0)
+assert(guest.satori:GetData(guest.byBody[2], false) == nil)
+guest.api:SetAdapterEnabled("isaac-mods.reverie", false)
+guest.api:SetAdapterEnabled("isaac-mods.terra", false)
+assert(guest.stone:GetUsedTimes() == -9 and guest.satori:GetPlayerField(guest.byBody[2], "Addiction") == 72)
+assert(resourceGuest.Get("Arcane") == 0)
+guest.api:SetAdapterEnabled("isaac-mods.reverie", true)
+guest.api:SetAdapterEnabled("isaac-mods.terra", true)
+transfer()
+assert(guest.stone:GetUsedTimes() == 0 and resourceGuest.Get("Arcane") == 1)
+guest.active, guest.networked = 0, 0
+assert(guest.stone:GetUsedTimes() == -9)
+resourceGuest.Set("Arcane", 5)
+assert(resourceGuest.Get("Arcane") == 5 and guest.resourceEvents() == events + 1)
+for _, mod in ipairs({ "isaac_lan_terra", "isaac_lan_reverie" }) do
+    local function startWith(api)
+        local env = setmetatable({ IsaacLAN = api, RegisterMod = function() return {} end }, { __index = _G })
+        assert(loadfile("mods/" .. mod .. "/main.lua", "t", env))()
+    end
+    startWith(nil)
+    local closed = false
+    startWith({ Attach = function() return { Close = function() closed = true end } end,
+        RegisterAdapter = function() error("old LAN registered an unusable adapter") end })
+    assert(closed)
+end
+print("PASS large mod adapters: upstream accessors, LAN codec, three bodies, resets, save isolation and solo")

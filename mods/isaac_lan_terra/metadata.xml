@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+    <name>Isaac LAN 联机适配：明日方舟·大地巡旅</name>
+    <directory>isaac_lan_terra</directory>
+    <description>让客机看到房主记录的八种额外资源、角色本局累积属性和莫斯提马的延迟道具计数。
+
+适用于普通《忏悔》。房主和客机都需要安装 REPENTOGON，启用《明日方舟：大地巡旅》和本适配包，并使用含 Mod 状态同步接口的 Isaac LAN（v0.13.1 之后的构建）。</description>
+    <version>0.1.0</version>
+    <visibility>Public</visibility>
+    <tag id="Lua"/>
+    <tag id="Tweaks"/>
+</metadata>

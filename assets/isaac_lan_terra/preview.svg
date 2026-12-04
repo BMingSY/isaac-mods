@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+    <rect width="512" height="512" fill="#162129"/>
+    <rect x="18" y="18" width="476" height="476" fill="none" stroke="#c69a61" stroke-width="2"/>
+    <g fill="none" stroke="#527074" stroke-width="2">
+        <path d="M44 282l58-30 41 9 63-37 38 16 57-34 60 15 45-28 62 4"/>
+        <path d="M44 300l62-31 40 9 63-36 38 15 55-33 62 15 47-28 57 4"/>
+        <path d="M44 318l66-32 39 9 63-35 38 14 53-32 64 15 49-28 52 4"/>
+    </g>
+    <g stroke="#162129" stroke-width="4" stroke-linejoin="round">
+        <path fill="#f2bd73" d="M198 244l34-87 24-42 36 86-17 93-29 30z"/>
+        <path fill="#cc8249" d="M256 115l10 109-20 100 29-30 17-93z"/>
+        <path fill="#f7d49b" d="M198 244l34-87 8 59 26 8-20 100z"/>
+        <path fill="#a96242" d="M269 281l27-68 28-28 6 64-43 54z"/>
+    </g>
+    <g font-family="DejaVu Sans, sans-serif" text-anchor="middle">
+        <text x="256" y="81" fill="#b9cacc" font-size="22" font-weight="bold" letter-spacing="5">ISAAC LAN</text>
+        <text x="256" y="394" fill="#fff0d5" font-size="56" font-weight="bold" letter-spacing="2">TERRA</text>
+        <text x="256" y="435" fill="#e9bc81" font-size="23" letter-spacing="4">A JOURNEY</text>
+    </g>
+</svg>

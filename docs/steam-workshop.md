@@ -38,4 +38,8 @@ tools/ModUploader/ModUploader.exe
 
 [All Items Into One](https://steamcommunity.com/sharedfiles/filedetails/?id=3825974753) 已作为独立条目发布，四个效果 Mod 的迁移说明均链接到该条目。后续更新沿用各自的创意工坊 ID。已确认文案若再次修改，仍需重新审阅。
 
+## 大地巡旅和东方幻想曲的 LAN 适配包
+
+两个独立条目的首次发布安排在含 [Mod 状态同步接口](https://github.com/BMingSY/isaac-lan/pull/247) 的 Isaac LAN 正式版之后。`isaac_lan_terra` 和 `isaac_lan_reverie` 的 `metadata.xml` 分别保存 2026-12-04 已确认的工坊标题和完整说明。预览图位于各自的 `assets/<目录名>/preview.png`。
+
 工具使用参考：[Isaac Blueprints 上传教程](https://isaacblueprints.com/tutorials/crash_course/uploading_a_mod/)。

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+    <rect width="512" height="512" fill="#241e30"/>
+    <rect x="18" y="18" width="476" height="476" fill="none" stroke="#cf9299" stroke-width="2"/>
+    <g fill="none" stroke="#78617e" stroke-width="2">
+        <ellipse cx="256" cy="232" rx="157" ry="48" transform="rotate(-22 256 232)"/>
+        <circle cx="256" cy="232" r="107" stroke-dasharray="3 13"/>
+    </g>
+    <g transform="rotate(23 256 232)">
+        <circle cx="256" cy="232" r="79" fill="#e4c9cc"/>
+        <path d="M256 153a79 79 0 0 1 0 158a39.5 39.5 0 0 0 0-79a39.5 39.5 0 0 1 0-79z" fill="#ac566b"/>
+        <circle cx="256" cy="192.5" r="11" fill="#e4c9cc"/>
+        <circle cx="256" cy="271.5" r="11" fill="#ac566b"/>
+    </g>
+    <g fill="#efc999">
+        <path d="M117 261l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+        <path d="M391 177l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+    </g>
+    <g font-family="DejaVu Sans, sans-serif" text-anchor="middle">
+        <text x="256" y="81" fill="#d4c3ce" font-size="22" font-weight="bold" letter-spacing="5">ISAAC LAN</text>
+        <text x="256" y="394" fill="#fff0df" font-size="54" font-weight="bold" letter-spacing="2">REVERIE</text>
+        <text x="256" y="435" fill="#e0b2bd" font-size="19" letter-spacing="2">TOUHOU COMBINATIONS</text>
+    </g>
+</svg>
