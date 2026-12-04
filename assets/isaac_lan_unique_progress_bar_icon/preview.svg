@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+    <rect width="512" height="512" fill="#17252e"/>
+    <rect x="18" y="18" width="476" height="476" fill="none" stroke="#a1c6ed" stroke-width="2"/>
+    <g fill="none" stroke="#a1c6ed" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M157 220h198"/><path d="m170 206 14 14-14 14-14-14Zm171 0 14 14-14 14-14-14Z" fill="#a1c6ed"/><circle cx="255" cy="220" r="15" fill="#18262c"/><path d="M255 170c-22-19-34-32-34-46 0-21 27-30 34-11 8-19 34-10 34 11 0 14-13 27-34 46Z" fill="#a1c6ed"/></g>
+    <g font-family="DejaVu Sans,sans-serif" text-anchor="middle" fill="#eff1e8">
+        <text x="256" y="77" font-size="22" font-weight="bold" letter-spacing="4" fill="#a1c6ed">ISAAC LAN</text>
+        <text x="256" y="352" font-size="31" font-weight="bold">UNIQUE PROGRESS</text><text x="256" y="390" font-size="31" font-weight="bold">BAR ICON</text>
+        <text x="256" y="455" font-size="16" letter-spacing="2" fill="#a1c6ed">REPENTANCE · REPENTOGON</text>
+    </g>
+</svg>

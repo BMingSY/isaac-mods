@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+    <name>Isaac LAN 联机适配：Lazy MattPack</name>
+    <directory>isaac_lan_lazy_mattpack</directory>
+    <description>同步 Tech 5090 的蓄力表现和 Dead Litter 的主动栏变身动画。房主和客机各自看到对应角色的状态。
+
+适用于普通《忏悔》和 REPENTOGON 1.0.12e。房主和客机都需启用 Lazy MattPack 和本适配包，并使用带 Mod 状态同步接口的 Isaac LAN。</description>
+    <version>0.1.0</version>
+    <visibility>Public</visibility>
+    <tag id="Lua"/>
+    <tag id="Tweaks"/>
+</metadata>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+    <rect width="512" height="512" fill="#17252e"/>
+    <rect x="18" y="18" width="476" height="476" fill="none" stroke="#edbd70" stroke-width="2"/>
+    <g fill="none" stroke="#edbd70" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><rect x="178" y="139" width="156" height="136" rx="10"/><path d="M198 122v17m33-17v17m33-17v17m33-17v17m-99 136v17m33-17v17m33-17v17m33-17v17m-136-131h17m-17 32h17m-17 32h17m156-64h17m-17 32h17m-17 32h17"/><path d="m271 157-45 63h31l-15 38 48-65h-33z" fill="#edbd70"/></g>
+    <g font-family="DejaVu Sans,sans-serif" text-anchor="middle" fill="#eff1e8">
+        <text x="256" y="77" font-size="22" font-weight="bold" letter-spacing="4" fill="#edbd70">ISAAC LAN</text>
+        <text x="256" y="374" font-size="35" font-weight="bold">LAZY MATTPACK</text>
+        <text x="256" y="455" font-size="16" letter-spacing="2" fill="#edbd70">REPENTANCE · REPENTOGON</text>
+    </g>
+</svg>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+    <name>Isaac LAN 联机适配：Unique Progress Bar Icon</name>
+    <directory>isaac_lan_unique_progress_bar_icon</directory>
+    <description>修复启用 Unique Progress Bar Icon 后，直接关闭 Isaac LAN 联机游戏时的退出崩溃。
+
+适用于普通《忏悔》和 REPENTOGON 1.0.12e。房主和客机都需启用 Isaac LAN、Unique Progress Bar Icon 和本适配包。</description>
+    <version>0.1.0</version>
+    <visibility>Public</visibility>
+    <tag id="Lua"/>
+    <tag id="Tweaks"/>
+</metadata>

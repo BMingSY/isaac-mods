@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+    <rect width="512" height="512" fill="#17252e"/>
+    <rect x="18" y="18" width="476" height="476" fill="none" stroke="#e2a7be" stroke-width="2"/>
+    <g fill="none" stroke="#e2a7be" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><g fill="#e2a7be" stroke="none"><path id="petal" d="M256 197c-27-25-28-55-12-70l12 9 12-9c16 15 15 45-12 70Z"/><use href="#petal" xlink:href="#petal" transform="rotate(72 256 197)"/><use href="#petal" xlink:href="#petal" transform="rotate(144 256 197)"/><use href="#petal" xlink:href="#petal" transform="rotate(216 256 197)"/><use href="#petal" xlink:href="#petal" transform="rotate(288 256 197)"/></g><circle cx="256" cy="197" r="10" fill="#192630" stroke-width="3"/></g>
+    <g font-family="DejaVu Sans,sans-serif" text-anchor="middle" fill="#eff1e8">
+        <text x="256" y="77" font-size="22" font-weight="bold" letter-spacing="4" fill="#e2a7be">ISAAC LAN</text>
+        <text x="256" y="352" font-size="31" font-weight="bold">REVERIE</text><text x="256" y="390" font-size="31" font-weight="bold">MAKE GOOD OMISSIONS</text>
+        <text x="256" y="455" font-size="16" letter-spacing="2" fill="#e2a7be">REPENTANCE · REPENTOGON</text>
+    </g>
+</svg>

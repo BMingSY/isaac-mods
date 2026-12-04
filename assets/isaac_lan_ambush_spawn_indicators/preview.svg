@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+    <rect width="512" height="512" fill="#17252e"/>
+    <rect x="18" y="18" width="476" height="476" fill="none" stroke="#eaa371" stroke-width="2"/>
+    <g fill="none" stroke="#eaa371" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="256" cy="204" r="66"/><circle cx="256" cy="204" r="35"/><path d="M256 104v34m0 132v34m-102-100h36m132 0h36"/><circle cx="256" cy="204" r="8" fill="#eaa371"/></g>
+    <g font-family="DejaVu Sans,sans-serif" text-anchor="middle" fill="#eff1e8">
+        <text x="256" y="77" font-size="22" font-weight="bold" letter-spacing="4" fill="#eaa371">ISAAC LAN</text>
+        <text x="256" y="352" font-size="31" font-weight="bold">AMBUSH SPAWN</text><text x="256" y="390" font-size="31" font-weight="bold">INDICATORS</text>
+        <text x="256" y="455" font-size="16" letter-spacing="2" fill="#eaa371">REPENTANCE · REPENTOGON</text>
+    </g>
+</svg>

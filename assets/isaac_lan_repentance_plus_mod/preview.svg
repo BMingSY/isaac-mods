@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+    <rect width="512" height="512" fill="#17252e"/>
+    <rect x="18" y="18" width="476" height="476" fill="none" stroke="#e7a69b" stroke-width="2"/>
+    <g fill="none" stroke="#e7a69b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M255 276s-93-47-93-106c0-45 58-64 93-23 35-41 94-22 94 23 0 59-94 106-94 106Z"/><path d="M255 164v62m-31-31h62" stroke-width="16"/></g>
+    <g font-family="DejaVu Sans,sans-serif" text-anchor="middle" fill="#eff1e8">
+        <text x="256" y="77" font-size="22" font-weight="bold" letter-spacing="4" fill="#e7a69b">ISAAC LAN</text>
+        <text x="256" y="374" font-size="35" font-weight="bold">REPENTANCE PLUS!</text>
+        <text x="256" y="455" font-size="16" letter-spacing="2" fill="#e7a69b">REPENTANCE · REPENTOGON</text>
+    </g>
+</svg>

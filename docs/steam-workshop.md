@@ -42,4 +42,8 @@ tools/ModUploader/ModUploader.exe
 
 两个独立条目的首次发布安排在含 [Mod 状态同步接口](https://github.com/BMingSY/isaac-lan/pull/247) 的 Isaac LAN 正式版之后。`isaac_lan_terra` 和 `isaac_lan_reverie` 的 `metadata.xml` 分别保存 2026-12-04 已确认的工坊标题和完整说明。预览图位于各自的 `assets/<目录名>/preview.png`。
 
+## 普通忏悔的 REPENTOGON 联机适配
+
+2026-12-04 已确认七个独立工坊条目的完整标题和说明。每个条目使用对应适配目录的 `metadata.xml` 和 `assets/<目录名>/preview.png`，在含状态同步接口的 Isaac LAN 正式版发布后分别上架。[原 Mod 与适配目录对照](https://github.com/BMingSY/isaac-mods/blob/main/docs/repentogon-lan.md)
+
 工具使用参考：[Isaac Blueprints 上传教程](https://isaacblueprints.com/tutorials/crash_course/uploading_a_mod/)。
