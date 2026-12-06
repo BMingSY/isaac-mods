@@ -48,6 +48,7 @@ local function withFields(prepare, original, ...)
     return table.unpack(result, 2, result.n)
 end
 
+local connectHearts = include("scripts/isaac_lan_repentance_plus_mod/hearts")
 local plusFields = { "angelsWingsCooldown", "angelsWingsNextAttack", "enragedSoulCooldown", "magicPenCooldown" }
 
 local function available(m)
@@ -94,7 +95,7 @@ end
 local active
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 1, modName = "Repentance Plus",
+    id = namespace, adapterVersion = 2, modName = "Repentance Plus",
     targets = { { workshopId = "2627014611" } },
     probe = function(target)
         if available(target.mod) then return "ready" end
@@ -103,10 +104,15 @@ api:RegisterAdapter({
     install = function(target, sdk)
         local mod = target.mod
         local lan = sdk:Attach(mod, namespace)
+        local bodies = 16
+        connectHearts(target, lan, withFields, function() return math.floor(14500 / bodies) end)
         local shared
         lan:RegisterState({
-            id = "run", scope = "run",
-            capture = function() return captureRun(mod) end,
+            id = "00-run", version = 2, scope = "run",
+            capture = function()
+                bodies = math.max(1, Game():GetNumPlayers())
+                return captureRun(mod)
+            end,
             apply = function(value) shared = value end,
         })
         local players = {}

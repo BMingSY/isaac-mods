@@ -49,6 +49,7 @@ local function withFields(prepare, original, ...)
 end
 
 local techFields = { "tech5090Percent" }
+local belialFields = { "passiveBelial" }
 
 local function available(m)
     return type(m.tech5090Costume) == "function" and type(m.dlTransformHud) == "function"
@@ -57,6 +58,7 @@ end
 
 local function capturePlayer(m, p)
     local data = fields(p:GetData(), techFields) or {}
+    data.passiveBelial = p:GetData().passiveBelial == true or nil
     local anim = m.animData[p:GetPlayerIndex()]
     if anim then data.fade, data.scale = anim[1], anim[2] end
     if next(data) then return data end
@@ -64,13 +66,15 @@ end
 
 local function connect(m, view)
     return function(record, ...)
-        if (record.original ~= m.tech5090Costume and record.original ~= m.dlTransformHud)
+        if (record.original ~= m.tech5090Costume and record.original ~= m.dlTransformHud and record.original ~= m.displayBelial)
             or not guest(view) then return record.original(...) end
         local _, player = ...
         local row = view.body(player)
         return view.fields(function(set)
             if record.original == m.dlTransformHud then
                 set(m.animData, player:GetPlayerIndex(), row and row.fade and { row.fade, row.scale })
+            elseif record.original == m.displayBelial then
+                lend(set, player:GetData(), row, belialFields)
             else
                 lend(set, player:GetData(), row, techFields)
             end
@@ -81,7 +85,7 @@ end
 local active, playedLan
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 1, modName = "MattPack",
+    id = namespace, adapterVersion = 2, modName = "MattPack",
     targets = { { workshopId = "3408993906" } },
     probe = function(target)
         if available(target.mod) then return "ready" end

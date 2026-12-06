@@ -12,6 +12,11 @@ local statsKey = "PlayerStatsData"
 local intelligenceKey = "ATJ_PlayerIntelligence"
 local resourcesKey = "ExtraResources"
 local statFields = { "spd", "tears", "tearsMulti", "dmg", "range", "sspd", "luck", "heartLimit" }
+local contractsKey = "Closure_Contracts"
+local renderCharges = include("scripts/isaac_lan_terra/render_charges")
+local selectContracts = include("scripts/isaac_lan_terra/selection")
+local familiarBars = include("scripts/isaac_lan_terra/familiars")
+local presentation = include("scripts/isaac_lan_terra/presentation")
 
 local function copy(record)
     local result = {}
@@ -43,6 +48,13 @@ local function install(target, api)
     local save, resources = target.mod.SaveManager, target.mod.ExtraResources
     local mostima = target.mod.Characters.Mostima
     local amounts, delays, bodies = nil, {}, {}
+    selectContracts(target, lan, save, contractsKey)
+    local hud = presentation(lan, target.mod, contractsKey)
+    target.terraHud = hud
+    local bodyCount = 16
+    hud.weapons = renderCharges(target, lan)
+    hud.familiar = familiarBars(lan, function() return math.floor(14500 / bodyCount) end)
+    target.addCleanup(function() target.terraHud = nil end)
     local function isGuest()
         return lan:IsActive() and not lan:IsAuthority()
     end
@@ -61,8 +73,9 @@ local function install(target, api)
     end
 
     lan:RegisterState({
-        id = "resources", scope = "run",
+        id = "00-resources", version = 2, scope = "run",
         capture = function()
+            bodyCount = math.max(1, Game():GetNumPlayers())
             if not save.IsSessionReady() then return nil end
             local source = save.GetSession(resourcesKey)
             if type(source) ~= "table" then return nil end
@@ -126,6 +139,7 @@ local function install(target, api)
     guestMethod(resources, "Set", function() end)
     guestMethod(resources, "Add", function() end)
     guestMethod(save, "GetSession", function(original, key, default)
+        if key == contractsKey then return hud.contracts(default) end
         if key == resourcesKey then
             if amounts then return copy(amounts) end
             return default
@@ -150,6 +164,7 @@ local function install(target, api)
         return default
     end)
     guestMethod(save, "SetSession", function(original, key, value)
+        if key == contractsKey then return end
         if key ~= resourcesKey and key ~= statsKey and key ~= intelligenceKey then
             return original(key, value)
         end
@@ -157,6 +172,19 @@ local function install(target, api)
 end
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 1, modName = "Arknights : Terra, a Journey",
+    id = namespace, adapterVersion = 2, modName = "Arknights : Terra, a Journey",
     targets = { { workshopId = "3631023221" } }, probe = probe, install = install,
+    callbackIds = { ModCallbacks.MC_POST_PLAYER_RENDER, ModCallbacks.MC_POST_FAMILIAR_RENDER },
+    dispatch = function(target, record, ...)
+        local hud = target.terraHud
+        if hud then
+            local render = record.id == ModCallbacks.MC_POST_PLAYER_RENDER and hud.render
+                or record.id == ModCallbacks.MC_POST_FAMILIAR_RENDER and hud.familiar
+            if render then
+                if hud.weapons then return hud.weapons(record, render, ...) end
+                return render(record.original, ...)
+            end
+        end
+        return record.original(...)
+    end,
 })

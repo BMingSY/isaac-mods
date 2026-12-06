@@ -21,8 +21,15 @@ local function setup(slot)
     local function module(root, path)
         return assert(loadfile(root .. "/" .. path .. ".lua", "t", env))()
     end
+    env.include = function(name)
+        local dir = assert(name:match("^scripts/(isaac_lan_[%w_]+)/"))
+        assert(not name:find("..", 1, true))
+        return module("mods/" .. dir, name)
+    end
     env.REPENTOGON = true
-    env.RegisterMod = function(name) return { Name = name, AddCallback = noop, AddPriorityCallback = noop } end
+    env.RegisterMod = function(name)
+        return { Name = name, AddCallback = noop, AddPriorityCallback = noop, RemoveCallback = noop }
+    end
     for _, name in ipairs({
         "ModCallbacks", "CallbackPriority", "PlayerType", "CollectibleType", "TrinketType", "CacheFlag",
         "PickupPrice", "PillEffect", "ActiveSlot", "EntityType", "PickupVariant", "ItemConfig", "ItemType",
@@ -66,6 +73,7 @@ local function setup(slot)
         if order == -10000000 then callbacks[name] = fn end
     end
     terra.AddCallback = function(_, name, fn)
+        if name == env.ModCallbacks.MC_POST_PLAYER_RENDER then peer.terraDraw = fn end
         if name == env.ModCallbacks.MC_POST_GLOWING_HOURGLASS_SAVE
             or name == env.ModCallbacks.MC_POST_GLOWING_HOURGLASS_LOAD then callbacks[name] = fn end
     end
@@ -107,6 +115,8 @@ local function setup(slot)
     peer.stone = module(reverieRoot, "scripts/pockets/a_small_stone")
     peer.fury = module(reverieRoot, "scripts/items/th14/wild_fury")
     peer.satori = addon.ModComponents.ModPlayer:New("Satori", true, "SatoriB")
+    peer.book = addon.ModComponents.ModPart:New("Empty Book", "EMPTY_BOOK")
+    reverie.Collectibles = { EmptyBook = peer.book }
     peer.reverie = reverie
 
     local function observe(mod, workshopId)
@@ -141,7 +151,43 @@ end
 local hostSave, guestSave = host.terra.SaveManager, guest.terra.SaveManager
 local hostAddon, guestAddon = host.reverie.CuerLibAddon, guest.reverie.CuerLibAddon
 local resourceHost, resourceGuest = host.terra.ExtraResources, guest.terra.ExtraResources
+local contractKey, attackKey = "Closure_Contracts", "ATJ_ClosureBloodMistAttack"
+local contracts = {}
+for i, body in ipairs(host.byBody) do
+    contracts[tostring(body:GetPlayerIndex())] = {
+        Slots = { {}, { Contract = 17 + i, Number = i * -2, Item = i } }, Selected = 2,
+    }
+    body:GetData()[attackKey] = { ChargeProgress = i / 4 }
+end
+hostSave.SetSession(contractKey, contracts)
+transfer()
+local guestData = guest.byBody[2]:GetData()
+local old = { ChargeProgress = .99, AttackDirection = "local" }
+guestData[attackKey] = old
+guest.terra:AddCallback(guest.env.ModCallbacks.MC_POST_PLAYER_RENDER, function(_, body, fail)
+    if fail then error("test render failure") end
+    local attack = body:GetData()[attackKey]
+    return attack and attack.ChargeProgress, nil, 13
+end)
+for i, body in ipairs(guest.byBody) do
+    local key = tostring(body:GetPlayerIndex())
+    local row = guestSave.GetSession(contractKey)[key]
+    assert(row.Selected == 2 and row.Slots[2].Contract == 17 + i and row.Slots[2].Number == i * -2)
+    row.Slots[2].Contract = 999
+    guestSave.SetSession(contractKey, { [key] = row })
+    assert(guestSave.GetSession(contractKey)[key].Slots[2].Contract == 17 + i)
+    local charge, gap, token = guest.terraDraw(guest.terra, body)
+    assert(charge == i / 4 and gap == nil and token == 13)
+end
+assert(not pcall(guest.terraDraw, guest.terra, guest.byBody[2], true) and guestData[attackKey] == old)
+hostSave.SetSession(contractKey, nil)
+for _, body in ipairs(host.byBody) do body:GetData()[attackKey] = nil end
+transfer()
+assert(next(guestSave.GetSession(contractKey, {})) == nil and guestSave.GetBatch("Session")[contractKey] == nil)
+assert(guest.terraDraw(guest.terra, guest.byBody[2]) == nil and guestData[attackKey] == old)
 local function setHost()
+    host.book:SetGlobalField({ [2] = false, [9] = { Right = "Spring" } }, "Choices")
+    host.book:SetPlayerField(host.byBody[2], { [0] = 7, [3] = false }, "Finished")
     host.stone:SetUsedTimes(7)
     hostAddon:SetGlobalField(false, "RAINBOW_CARD", "HasEffect")
     hostSave.SetSession("Mostima_DelayQueue", { ["1"] = { { delay = 3 } }, ["0"] = { { delay = 4 } } })
@@ -160,6 +206,19 @@ local writes, events = guest.saveWrites(), guest.resourceEvents()
 transfer()
 transfer()
 assert(guest.stone:GetUsedTimes() == 7)
+assert(guest.book:GetGlobalField("Choices", 2) == false)
+assert(guest.book:GetGlobalField("Choices", 9, "Right") == "Spring")
+local detached = guest.book:GetData(guest.byBody[2]).Finished
+detached[0] = 99
+assert(guest.book:GetPlayerField(guest.byBody[2], "Finished", 0) == 7)
+assert(guest.book:GetPlayerField(guest.byBody[2], "Finished", 3) == false)
+host.book:SetGlobalField({ bad = function() end }, "Native")
+guestAddon:SetGlobalField(41, "EMPTY_BOOK", "Local")
+transfer()
+assert(guest.book:GetGlobalField("Local") == 41)
+host.book:SetGlobalField(nil, "Native")
+transfer()
+assert(guest.book:GetGlobalField("Local") == nil)
 assert(guestAddon.ModComponents.ModPart:New("Rainbow", "RAINBOW_CARD"):GetGlobalField("HasEffect") == false)
 assert(guest.saveConfig.GetGlobalData().A_SMALL_STONE.Times == -9)
 assert(guest.saveConfig.GetPlayerData(guest.byBody[2]).SatoriB.Addiction == 72)

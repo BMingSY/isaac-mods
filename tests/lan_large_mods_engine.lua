@@ -5,7 +5,7 @@ local phases = native.net_phases()
 local previousFrame = _IsaacLanFrame
 local joined, chosen, started, finished = false, false, false, false
 local stage, sawInitial = 0, false
-local destination
+local destination, horseFrame
 
 local function assertActive(id)
     for _, adapter in ipairs(IsaacLAN:GetAdapters()) do
@@ -53,6 +53,7 @@ local function checkGuest(second)
     local stone = Reverie.Cards.ASmallStone
     local wanted = second and 0 or 37
     if stone:GetUsedTimes() ~= wanted then return false end
+    if not horseFrame or math.abs(horseFrame - (second and 45 or 19)) > 3 then return false end
     for _, actor in ipairs(native.api_actors()) do
         local player = Isaac.GetPlayer(actor.index)
         local n = actor.owner * (second and 17 or 11)
@@ -99,9 +100,36 @@ function _IsaacLanFrame()
         assertActive("isaac-mods.reverie")
         if REPENTOGON then assertActive("isaac-mods.terra") end
         stage = 1
-        if config.host then writeHost(false) end
+        Options.ChargeBars = true
+        local horse = Reverie.Collectibles.BrutalHorseshoe
+        if config.host then
+            local p = Isaac.GetPlayer(1)
+            p:AddCollectible(horse.Item, 0, true)
+            -- Let the upstream component allocate its full combat record and sprite.
+            horse:StartDash(p, Vector(1, 0))
+            local data = horse:GetTempData(p, false)
+            data.DashTimeout = -1
+            writeHost(false)
+        else
+            local original = CuerLib.Screen.GetEntityOffsetedRenderPosition
+            CuerLib.Screen.GetEntityOffsetedRenderPosition = function(player, offset, extra, ...)
+                if extra and extra.X == -24 and extra.Y == 0 then
+                    local data = horse:GetTempData(player, false)
+                    if data and data.ChargeBarSprite:GetAnimation() == "Charging" then
+                        horseFrame = data.ChargeBarSprite:GetFrame()
+                    end
+                end
+                return original(player, offset, extra, ...)
+            end
+        end
     end
     if config.host then
+        local p = Isaac.GetPlayer(1)
+        local data = Reverie.Collectibles.BrutalHorseshoe:GetTempData(p, false)
+        if data then
+            data.ChargeUp = stage == 1 and 22 or 54
+            data.ChargeBarSprite:SetFrame("Charging", stage == 1 and 19 or 45)
+        end
         if stage == 1 and status.verified >= 125 then
             local origin = native.rooms_positions()["0"].index
             local rooms = Game():GetLevel():GetRooms()

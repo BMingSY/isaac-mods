@@ -13,7 +13,7 @@ end
 local playedLan
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 1, modName = "UniqueProgressBarIcon",
+    id = namespace, adapterVersion = 2, modName = "UniqueProgressBarIcon",
     targets = { { workshopId = "3228200009" } },
     probe = function(target)
         if available(target.mod) then return "ready" end
@@ -22,6 +22,30 @@ api:RegisterAdapter({
     install = function(target, sdk)
         local mod = target.mod
         local lan = sdk:Attach(mod, namespace)
+        local function loadLocalSettings()
+            local save = mod.SaveManager
+            if lan:IsActive() and lan:IsReady()
+                and type(save.IsLoaded) == "function" and type(save.Load) == "function" and not save.IsLoaded() then
+                save.Load(false)
+            end
+        end
+        lan:On("SessionReady", loadLocalSettings)
+        local original = mod.LoadIsaacIcons
+        if type(original) == "function" and type(mod.SaveManager.GetSettingsSave) == "function" then
+            local function loadIcons(self, ...)
+                if lan:IsActive() and lan:IsReady() then
+                    loadLocalSettings()
+                    local settings = mod.SaveManager.GetSettingsSave()
+                    if settings and not settings["DisplayCo-opPlayers"] then
+                        local args = table.pack(...)
+                        return lan:WithLocalView(function() return original(self, table.unpack(args, 1, args.n)) end)
+                    end
+                end
+                return original(self, ...)
+            end
+            mod.LoadIsaacIcons = loadIcons
+            target.addCleanup(function() if mod.LoadIsaacIcons == loadIcons then mod.LoadIsaacIcons = original end end)
+        end
         playedLan = lan:IsActive()
         local function nextGame() playedLan = false end
         mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, nextGame)

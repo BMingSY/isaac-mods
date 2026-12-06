@@ -8,6 +8,7 @@ local saw, marker, plum = {}, nil, nil
 local lastReport = 0
 local delayedSeed, remoteBossSeed, aidsSeed = 1345683, 1345684, 1345685
 local queuedFly, remotePlum = false, nil
+local pinkySeed = 1345686
 local groups = {
     { "mattpack", "MattPack" }, { "repentance-plus-mod", "RepentancePlusMod" },
     { "progress-icon", "UniqueProgressBarIcon" }, { "bael", "BaelMOD" }, { "ambush-indicators", "AmbushSpawnIndicators" },
@@ -27,9 +28,47 @@ local function installed()
     assert(count >= 1 and REPENTOGON and not REPENTANCE_PLUS, "wrong game or empty test group")
 end
 
+local function checkTransitionIcons()
+    local icon = UniqueProgressBarIcon
+    if not icon then return end
+    icon:LoadIsaacIcons()
+    local settings = assert(icon.SaveManager.GetSettingsSave())
+    local saved = settings["DisplayCo-opPlayers"]
+    local bodies, expected = {}, nil
+    for _, actor in ipairs(native.api_actors()) do
+        if actor.owner == (cfg.host and 1 or 2) then expected = GetPtrHash(Isaac.GetPlayer(actor.index)) end
+    end
+    local function created(_, _, player) bodies[#bodies + 1] = GetPtrHash(player) end
+    local event = icon.Callbacks.POST_CREATE_ICON
+    icon:AddCallback(event, created)
+    local ok, reason = pcall(function()
+        settings["DisplayCo-opPlayers"] = true
+        icon:LoadIsaacIcons()
+        assert(#bodies == 2, "team transition icons: " .. #bodies)
+        bodies = {}
+        settings["DisplayCo-opPlayers"] = false
+        icon:LoadIsaacIcons()
+        assert(#bodies == 1 and bodies[1] == expected, "local transition icon: " .. #bodies)
+    end)
+    settings["DisplayCo-opPlayers"] = saved
+    icon:RemoveCallback(event, created)
+    assert(ok, reason)
+    Isaac.DebugString("RGON transition icons confirmed with both co-op settings")
+end
+
 local function observe()
     if RepentancePlusMod then
         -- Called from the workshop mod's real OnGameRender, inside its HUD scope.
+        local getOther = CustomHealthAPI.Helper.GetCurrentOtherHealthForRendering
+        CustomHealthAPI.Helper.GetCurrentOtherHealthForRendering = function(player, ...)
+            local health = player:GetData().CustomHealthAPISavedata
+            if health and health.Overlays then
+                local index = GetPtrHash(player)
+                saw.heartOverlays = saw.heartOverlays or {}
+                saw.heartOverlays[index] = health.Overlays.HEART_EMPTY
+            end
+            return getOther(player, ...)
+        end
         local original = RepentancePlusMod.vaultOfHavocPostRender
         RepentancePlusMod.vaultOfHavocPostRender = function(self, player, ...)
             local vault = RPCustomData.Data.Items.VAULT_OF_HAVOC
@@ -59,6 +98,8 @@ local function setHost(second)
         data.PurpleMask = data.PurpleMask or {}
         for _, actor in ipairs(native.api_actors()) do
             local p = Isaac.GetPlayer(actor.index)
+            data.CatPact = data.CatPact or {}
+            data.CatPact[BaelMOD.GetID(p)] = actor.owner + (second and 4 or 1)
             data.PurpleMask[BaelMOD.GetID(p)] = (second and 9 or 5) * actor.owner
         end
     end
@@ -72,6 +113,8 @@ local function setHost(second)
         if RepentancePlusMod then p:GetData().magicPenCooldown = actor.owner * (second and 23 or 11) end
         if ReverieMGO then
             local items = ReverieMGO.Collectibles
+            local battery = ReverieMGO:GetPlayerData(p)
+            battery.CucumberBattery = { charge = actor.owner * (second and 17 or 13), textTimeout = 80, lastCharges = {} }
             items.Megrez:SetMegrezBookCharge(p, actor.owner * (second and 7 or 4))
             items.SaigyouAyakashi:SetPlayerField(p, actor.owner * (second and 12 or 8), "CherryPoint")
         end
@@ -83,6 +126,7 @@ local function setHost(second)
         local p = Isaac.GetPlayer(0)
         marker = AmbushSpawnIndicators:CreateMarker(p, Game():GetRoom():GetCenterPos())
         marker.Timeout = 400
+        marker.SpriteScale = Vector(1.75, 1.75)
     end
     if LastJudgement and not second then
         local t = LastJudgement.ENT.MamaPlum
@@ -100,18 +144,33 @@ local function guestMatches(second)
         assert(BaelMOD.GetPData().PrideValue ~= 666)
         for _, actor in ipairs(native.api_actors()) do
             local p = Isaac.GetPlayer(actor.index)
+            if not data.CatPact or data.CatPact[BaelMOD.GetID(p)] ~= actor.owner + (second and 4 or 1) then return false end
             if data.PurpleMask[BaelMOD.GetID(p)] ~= (second and 9 or 5) * actor.owner then return false end
         end
     end
     if RepentancePlusMod then
         if saw.vault ~= (second and 3 or 7) or not saw.cooldown or math.abs(saw.cooldown - (second and 46 or 22)) > 1 then return false end
         assert(#RPCustomData.Data.Items.VAULT_OF_HAVOC.enemyList ~= saw.vault, "guest HUD leaked into save")
+        for _, actor in ipairs(native.api_actors()) do
+            if actor.owner == 2 then
+                local p = Isaac.GetPlayer(actor.index)
+                local expected = second and 2 or 1
+                if not saw.heartOverlays or saw.heartOverlays[GetPtrHash(p)] ~= expected then return false end
+                local data = p:GetData().CustomHealthAPISavedata
+                assert(not data or (data.Overlays.HEART_EMPTY or 0) == 0, "health display leaked into guest data")
+            end
+        end
     end
     if MattPack and (not saw.tech or math.abs(saw.tech - (second and 1.8 or 1.3)) > .09) then return false end
     if ReverieMGO then
         for _, actor in ipairs(native.api_actors()) do
             local p = Isaac.GetPlayer(actor.index)
             local items = ReverieMGO.Collectibles
+            local charge = items.CucumberBattery:GetCucumberCharge(p)
+            if charge ~= actor.owner * (second and 17 or 13) then return false end
+            local battery = ReverieMGO:GetPlayerData(p).CucumberBattery
+            battery.charge = 999
+            if items.CucumberBattery:GetCucumberCharge(p) ~= charge then error("battery read aliases host state") end
             if items.Megrez:GetMegrezBookCharge(p) ~= (second and 7 or 4) * actor.owner
                 or items.SaigyouAyakashi:GetPlayerField(p, "CherryPoint") ~= (second and 12 or 8) * actor.owner then return false end
         end
@@ -125,7 +184,7 @@ local function guestMatches(second)
                 for _, name in ipairs({ "small", "default", "big" }) do
                     if e:GetSprite():GetLayer(name):IsVisible() then visible = visible + 1 end
                 end
-                foundMarker = visible == 1
+                foundMarker = visible == 1 and math.abs(e.SpriteScale.X - 1.75) < .03
             end
             if e.Type == EntityType.ENTITY_FLY and e.InitSeed == delayedSeed then delayed = delayed + 1 end
             if LastJudgement and e.InitSeed == aidsSeed and e.Type == LastJudgement.ENT.Aids.ID then
@@ -195,9 +254,17 @@ function _IsaacLanFrame()
                         other.State = NpcState.STATE_UNIQUE_DEATH
                         LastJudgement:GetEntityData(other).State = "Death"
                         other:GetSprite():Play("Death", true)
+                        local kind = LastJudgement.ENT.Pinky
+                        local pinky = Game():Spawn(kind.ID, kind.Var, room:GetCenterPos() + Vector(0,60), Vector.Zero, nil, 0, pinkySeed):ToNPC()
+                        pinky:Update()
+                        local state = LastJudgement:GetEntityData(pinky)
+                        state.RollBounceHeight, state.RollBounceSpeed = -3, 2
                     elseif LastJudgement then
                         for _, entity in ipairs(Isaac.GetRoomEntities()) do
-                            if entity.InitSeed == aidsSeed and entity:ToNPC() then
+                            if entity.InitSeed == pinkySeed and entity:ToNPC() then
+                                local state = LastJudgement:GetEntityData(entity)
+                                if state.RollBounceHeight == 0 and not state.RollBounceSpeed then saw.pinkyBounce = true end
+                            elseif entity.InitSeed == aidsSeed and entity:ToNPC() then
                                 local npc = entity:ToNPC()
                                 local data, sprite = LastJudgement:GetEntityData(npc), npc:GetSprite()
                                 if data.AidsBleedDeath and not saw.aidsDeath then
@@ -217,6 +284,7 @@ function _IsaacLanFrame()
                 end)
             end
         else observe() end
+        checkTransitionIcons()
         stage = 1
     end
     if cfg.host then
@@ -224,7 +292,11 @@ function _IsaacLanFrame()
         for _, actor in ipairs(native.api_actors()) do
             local data = Isaac.GetPlayer(actor.index):GetData()
             if MattPack and actor.owner == 2 then data.tech5090Percent = stage == 1 and 1.3 or 1.8 end
-            if RepentancePlusMod then data.magicPenCooldown = actor.owner * (stage == 1 and 11 or 23) end
+            if RepentancePlusMod then
+                data.magicPenCooldown = actor.owner * (stage == 1 and 11 or 23)
+                local health = data.CustomHealthAPISavedata
+                if health and health.Overlays then health.Overlays.HEART_EMPTY = actor.owner == 2 and (stage == 1 and 1 or 2) or nil end
+            end
         end
         if stage == 1 and s.verified >= 140 then
             local rooms = Game():GetLevel():GetRooms()
@@ -250,7 +322,7 @@ function _IsaacLanFrame()
             if saw.delayedRespawn then saw.isolatedRespawn = true end
         end
         done = stage == 2 and s.verified >= 330 and (not AmbushSpawnIndicators or saw.isolatedRespawn)
-            and (not LastJudgement or (saw.remoteBurst and saw.aidsDeath))
+            and (not LastJudgement or (saw.remoteBurst and saw.aidsDeath and saw.pinkyBounce))
     elseif stage == 1 and guestMatches(false) then
         stage = 2
         Isaac.DebugString("RGON original reads matched before split")

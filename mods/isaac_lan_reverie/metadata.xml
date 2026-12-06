@@ -3,10 +3,10 @@
     <name>Isaac LAN 联机适配：幻想曲·东方的结合</name>
     <directory>isaac_lan_reverie</directory>
     <id>3850649021</id>
-    <description>同步里觉的成瘾值、蓬莱的复活次数、正邪的血月状态等角色数据，以及小石块、彩虹卡牌等道具的本局计数和效果状态。
+    <description>按角色同步《东方幻想曲》的角色、道具、饰品、卡牌、药丸和挑战组件记录的本局数据。客机可以读取空白书的嵌套选项、角色累积值和共享效果，也能看到残暴马蹄铁的蓄力条、招客硬币的翻转和绯想之剑的指向。
 
 适用于普通《忏悔》。房主和客机都需要启用 CuerLib、《幻想曲：东方的结合》和本适配包，并使用含 Mod 状态同步接口的 Isaac LAN。</description>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <visibility>Public</visibility>
     <tag id="Lua"/>
     <tag id="Tweaks"/>

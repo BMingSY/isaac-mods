@@ -55,7 +55,7 @@ local function projected(source, keys, values)
 end
 
 local baelRun = { "PrideValue", "PrideCulling", "SurgicalSpeed" }
-local baelBody = { "PurpleMask", "CatBoyDMG", "CatMushroom" }
+local baelBody = { "PurpleMask", "CatBoyDMG", "CatMushroom", "CatPact" }
 local baelKeys = { table.unpack(baelRun) }
 for _, key in ipairs(baelBody) do baelKeys[#baelKeys + 1] = key end
 
@@ -96,7 +96,7 @@ local function connect(m, view, target)
 end
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 1, modName = "Bael",
+    id = namespace, adapterVersion = 2, modName = "Bael",
     targets = { { workshopId = "3086775418" } },
     probe = function(target)
         if available(target.mod) then return "ready" end

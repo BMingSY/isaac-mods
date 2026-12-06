@@ -34,6 +34,10 @@ end
 local ambushRooms = include("scripts/isaac_lan_ambush_spawn_indicators/rooms")
 local maxMarkersPerRoom = 64
 local markerLayers = { "small", "default", "big" }
+-- Nine bytes per marker keeps eight occupied rooms within the state budget.
+local markerFormat = ">I4Bf"
+local markerBytes = string.packsize(markerFormat)
+local seedMask = 0xffffffff
 
 local function available(m)
     return type(m.QueueWaveSpawns) == "function" and type(m.CreateMarker) == "function"
@@ -41,7 +45,7 @@ local function available(m)
 end
 
 local function captureRoom()
-    local markers, count = {}, 0
+    local markers = {}
     for _, ent in ipairs(Isaac.GetRoomEntities()) do
         if ent.Type == EntityType.ENTITY_EFFECT and ent.Variant == EffectVariant.TARGET
             and ent:GetData().AmbushMarker then
@@ -49,15 +53,30 @@ local function captureRoom()
             for size, name in ipairs(markerLayers) do
                 local layer = sprite:GetLayer(name)
                 if layer and layer:IsVisible() then
-                    markers[tostring(ent.InitSeed)] = size
+                    markers[#markers + 1] = string.pack(markerFormat, ent.InitSeed & seedMask, size, ent.SpriteScale.X)
                     break
                 end
             end
-            count = count + 1
-            if count == maxMarkersPerRoom then break end
+            if #markers == maxMarkersPerRoom then break end
         end
     end
-    if next(markers) then return markers end
+    if #markers > 0 then
+        local desc = Game():GetLevel():GetCurrentRoomDesc()
+        table.sort(markers)
+        return { desc.SpawnSeed, desc.SafeGridIndex, desc:GetDimension(), table.concat(markers) }
+    end
+end
+
+local function readRoom(value)
+    if not value then return end
+    local bytes = value[4]
+    if type(bytes) ~= "string" or #bytes % markerBytes ~= 0 or #bytes > maxMarkersPerRoom * markerBytes then return end
+    local bySeed = {}
+    for offset = 1, #bytes, markerBytes do
+        local seed, size, scale = string.unpack(markerFormat, bytes, offset)
+        bySeed[seed] = { size, scale }
+    end
+    return { value[1], value[2], value[3], bySeed }
 end
 
 local function connect(m, view, target)
@@ -66,13 +85,16 @@ local function connect(m, view, target)
         if not guest(view) then return end
         local markers = view.room()
         if not markers then return end
+        local desc = Game():GetLevel():GetCurrentRoomDesc()
+        if desc.SpawnSeed ~= markers[1] or desc.SafeGridIndex ~= markers[2] or desc:GetDimension() ~= markers[3] then return end
         for _, ent in ipairs(Isaac.GetRoomEntities()) do
-            local size = markers[tostring(ent.InitSeed)]
-            if size and ent.Type == EntityType.ENTITY_EFFECT and ent.Variant == EffectVariant.TARGET then
+            local marker = markers[4][ent.InitSeed & seedMask]
+            if marker and ent.Type == EntityType.ENTITY_EFFECT and ent.Variant == EffectVariant.TARGET then
+                ent.SpriteScale = Vector(marker[2], marker[2])
                 local sprite = ent:GetSprite()
                 for i, name in ipairs(markerLayers) do
                     local layer = sprite:GetLayer(name)
-                    if layer then layer:SetVisible(i == size) end
+                    if layer then layer:SetVisible(i == marker[1]) end
                 end
             end
         end
@@ -88,7 +110,7 @@ end
 local active, playedLan
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 1, modName = "Ambush Spawn Indicators",
+    id = namespace, adapterVersion = 2, modName = "Ambush Spawn Indicators",
     targets = { { workshopId = "3445014938" } },
     probe = function(target)
         if available(target.mod) then return "ready" end
@@ -99,12 +121,12 @@ api:RegisterAdapter({
         local lan = sdk:Attach(mod, namespace)
         local players = {}
         lan:RegisterState({
-            id = "room", scope = "player",
+            id = "room", version = 2, scope = "player",
             capture = function(ctx)
                 -- Twin bodies share their owner's room record.
-                if ctx.playerId == "p" .. ctx.ownerId .. ":1" then return captureRoom(mod) end
+                if ctx.playerId == "p" .. ctx.ownerId .. ":1" then return captureRoom() end
             end,
-            apply = function(value, ctx) players[ctx.playerId] = value end,
+            apply = function(value, ctx) players[ctx.playerId] = readRoom(value) end,
         })
         playedLan = lan:IsActive()
         local function nextGame() playedLan = false end

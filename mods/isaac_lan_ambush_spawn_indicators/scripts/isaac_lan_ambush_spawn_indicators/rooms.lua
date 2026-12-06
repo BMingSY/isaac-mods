@@ -94,8 +94,14 @@ return function(mod, view, target, hostCallbacks)
             local grid = select(2, ...)
             if grid:GetVariant() == PressurePlateVariant.REWARD and mod.SavedData.EventSpawns then
                 local index = grid:GetGridIndex()
-                if grid.State >= 1 and room.plates[index] then inRoom(key, room, mod.QueueWaveSpawns, mod) end
-                room.plates[index] = grid:GetSprite():IsPlaying("Switched") or nil
+                if grid.State < 1 and not grid:GetSprite():IsPlaying("Switched") then
+                    room.plates[index] = nil
+                elseif room.plates[index] == "armed" and grid.State >= 1 then
+                    room.plates[index] = "fired"
+                    inRoom(key, room, mod.QueueWaveSpawns, mod)
+                elseif not room.plates[index] and grid:GetSprite():IsPlaying("Switched") then
+                    room.plates[index] = "armed"
+                end
             end
             return
         end

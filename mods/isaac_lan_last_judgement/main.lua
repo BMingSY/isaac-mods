@@ -61,10 +61,24 @@ local plumFields = { "SpareTime", "DoTheWorm", "ThoseWhoShow", "MollyWomped", "S
 local aidsFields = { "State", "SubState", "NextAidsAttack", "LastAidsAttack", "NextNextAidsAttack",
     "CreepStatus", "MoveFrames", "BloodWaves", "AidsBleedDeath", "BloodExploded" }
 
+-- These upstream draw handlers also advance collision or spawn real entities.
+local remoteRenders = {
+    Pinky = { method = "PinkyRender", fields = { "State", "CurrentAttack", "RollBounceSpeed", "RollBounceHeight", "DidDeathRing" } },
+    Haemotoxia = { method = "HaemotoxiaRender", fields = { "State", "SubState", "AppearAnimationed", "Watered", "WaterAmount", "WaterFrames" } },
+    CyabinGoo = { method = "CyabinGooRender", fields = { "Init", "State", "LaunchFrame", "AirTime", "MaxHeight" } },
+}
+local topsyFields = { "Anchored", "RenderDirtSprite" }
+local function match(kind, ent)
+    return kind and ent.Type == kind.ID and ent.Variant == kind.Var
+end
 local function bossFields(m, ent)
     local plum, aids = m.ENT.MamaPlum, m.ENT.Aids
     if ent.Type == plum.ID and ent.Variant == plum.Var then return plumFields end
     if ent.Type == aids.ID and ent.Variant == aids.Var then return aidsFields end
+    for name, rule in pairs(remoteRenders) do
+        if match(m.ENT[name], ent) then return rule.fields, rule.method end
+    end
+    if match(m.ENT.TopsyGut, ent) then return topsyFields end
 end
 
 local function bossKey(ent)
@@ -121,9 +135,12 @@ local function connect(m, view, target)
         if seen[key] then return end
         seen[key] = true
         for _, entity in ipairs(Isaac.GetRoomEntities()) do
-            if bossFields(m, entity) then
+            local keys, method = bossFields(m, entity)
+            if keys and keys ~= topsyFields then
                 local npc = entity:ToNPC()
-                if npc and (npc.State == 1 or npc.State == 18 or npc:GetSprite():IsPlaying("Death")) then
+                if npc and method and type(m[method]) == "function" then
+                    m[method](m, npc, npc:GetSprite(), m:GetEntityData(npc))
+                elseif npc and (npc.State == 1 or npc.State == 18 or npc:GetSprite():IsPlaying("Death")) then
                     for _, cb in ipairs(Isaac.GetCallbacks(ModCallbacks.MC_POST_NPC_RENDER)) do
                         if cb.Mod == m and cb.Param == npc.Type then cb.Function(m, npc, Vector.Zero) end
                     end
@@ -139,7 +156,10 @@ local function connect(m, view, target)
         -- Both death render callbacks spawn new entities (SackBurst or
         -- BloodExplode). The host already includes their result in the room.
         if (record.id == ModCallbacks.MC_POST_NPC_RENDER or record.id == ModCallbacks.MC_NPC_UPDATE)
-            and ent and bossFields(m, ent) and view.lan:IsActive() and not view.lan:IsAuthority() then return end
+            and ent and view.lan:IsActive() and not view.lan:IsAuthority() then
+            local keys = bossFields(m, ent)
+            if keys and keys ~= topsyFields then return end
+        end
         return record.original(...)
     end
 end
@@ -147,7 +167,7 @@ end
 local active, playedLan
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 1, modName = "Last Judgement",
+    id = namespace, adapterVersion = 2, modName = "Last Judgement",
     targets = { { workshopId = "3343815332" } },
     probe = function(target)
         if available(target.mod) then return "ready" end
