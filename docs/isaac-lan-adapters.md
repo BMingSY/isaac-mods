@@ -9,6 +9,8 @@
 
 房主通过原 Mod 的数据接口采集，客机按 LAN 身体 ID 读取镜像。莫斯提马的道具交付仍由房主的原始队列处理。幻想曲的适配只包装该 Mod 的 CuerLib 组件。成就、解锁、配置和其他 Mod 的命名空间沿用各自的本地存储。含原生对象或超出同步预算的组件记录继续通过原 Mod 的本地接口读取。
 
+在《忏悔》和《忏悔+》中，幻想曲本体适配包支持戎璎花按自己的射击键蓄石、松键投掷，并让客机看到每只精神眼的蓄力条。房主和客机都要启用「幻想曲·东方的结合」适配包。「东方幻想曲：拾遗」适配包用于同名扩展。
+
 ## 验证
 
 离线回归直接加载工坊原版脚本和 Isaac LAN 的注册器、编解码器。四个参数依次为含状态接口的 Isaac LAN 源码目录、大地巡旅目录、东方幻想曲目录和 CuerLib 目录。
@@ -20,3 +22,5 @@ lua tests/lan_large_mods.lua "$LAN" "$TERRA" "$REVERIE" "$CUERLIB"
 双端实机夹具为 `tests/lan_large_mods_engine.lua`。两台隔离的 J835 实例都加载 REPENTOGON、两个原 Mod、CuerLib 和两个适配包后，通过 Isaac LAN 的 `tools/run_network_engine.py` 运行。主客机各自需输出 `LAN_NETWORK LARGE MODS PASS Reverie Terra`。
 
 [契约与血雾用例](https://github.com/BMingSY/isaac-mods/blob/main/tests/lan_terra_hud_engine.lua)通过客机的手柄输入验证分房选槽和蓄力。[武器用例](https://github.com/BMingSY/isaac-mods/blob/main/tests/lan_terra_weapons_engine.lua)核对分房后蕾缪安枪械的蓄力和投掷长矛。
+
+幻想曲的双端战斗用例用两个手柄分别控制觉和戎璎花，检查同房和分房时的投掷方向、松键时机和精神眼蓄力条。[双端战斗用例](https://github.com/BMingSY/isaac-mods/blob/main/tests/lan_reverie_combat_engine.lua)

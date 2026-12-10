@@ -9,6 +9,8 @@ packageHandle:Close()
 if not supportsState then return end
 
 local render = include("scripts/isaac_lan_reverie/render")
+local eikaInput = include("scripts/isaac_lan_reverie/eika_input")
+local psychicEye = include("scripts/isaac_lan_reverie/psychic_eye")
 local records = include("scripts/isaac_lan_reverie/cuer_records")
 -- Some CuerLib parts are local to the script that creates them.
 local names = { "A_SMALL_STONE", "COCKCROW_WINGS", "DELUSION_PIPE", "HOURAI", "MaidSuit", "Pagota",
@@ -34,18 +36,27 @@ end
 
 local function install(target, api)
     local lan = api:Attach(target.mod, namespace)
-    records(target, lan, names)
+    local bodyBudget = records(target, lan, names)
     target.reverieRender = render(target, lan)
-    target.addCleanup(function() target.reverieRender = nil end)
+    target.eikaUpdate = eikaInput(target.mod, lan)
+    target.eyeRender = psychicEye(target.mod, lan, bodyBudget)
+    target.addCleanup(function()
+        target.reverieRender, target.eikaUpdate, target.eyeRender = nil, nil, nil
+    end)
 end
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 2, modName = "Reverie",
+    id = namespace, adapterVersion = 3, modName = "Reverie",
     targets = { { workshopId = "2538556220" } }, probe = probe, install = install,
-    callbackIds = { ModCallbacks.MC_POST_PLAYER_RENDER },
+    callbackIds = { ModCallbacks.MC_POST_PLAYER_RENDER, ModCallbacks.MC_POST_PEFFECT_UPDATE,
+        ModCallbacks.MC_POST_FAMILIAR_RENDER },
     dispatch = function(target, record, ...)
         if record.id == ModCallbacks.MC_POST_PLAYER_RENDER and target.reverieRender then
             return target.reverieRender(record.original, ...)
+        elseif record.id == ModCallbacks.MC_POST_PEFFECT_UPDATE and target.eikaUpdate then
+            return target.eikaUpdate(record.original, ...)
+        elseif record.id == ModCallbacks.MC_POST_FAMILIAR_RENDER and target.eyeRender then
+            return target.eyeRender(record, ...)
         end
         return record.original(...)
     end,

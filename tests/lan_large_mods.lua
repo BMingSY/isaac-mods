@@ -118,6 +118,8 @@ local function setup(slot)
     peer.book = addon.ModComponents.ModPart:New("Empty Book", "EMPTY_BOOK")
     reverie.Collectibles = { EmptyBook = peer.book }
     peer.reverie = reverie
+    peer.reverieCallbacks = {}
+    reverie.AddCallback = function(_, kind, fn) peer.reverieCallbacks[kind] = fn end
 
     local function observe(mod, workshopId)
         peer.modInfo = { directory = workshopId, workshopId = workshopId, metadataVersion = "test", sourceHash = "" }
@@ -151,6 +153,80 @@ end
 local hostSave, guestSave = host.terra.SaveManager, guest.terra.SaveManager
 local hostAddon, guestAddon = host.reverie.CuerLibAddon, guest.reverie.CuerLibAddon
 local resourceHost, resourceGuest = host.terra.ExtraResources, guest.terra.ExtraResources
+do
+    -- The two native controller queries can disagree. Only Eika's own read
+    -- within Reverie's player update should observe her network input.
+    local p, other = host.byBody[2], host.byBody[1]
+    local physical = function() return false end
+    host.reverie.Players = { Eika = { Type = p:GetPlayerType() } }
+    host.reverie.Lib = { Inputs = { IsPressingShoot = physical } }
+    host.env.Options = { MouseControl = false }
+    p.AreControlsEnabled = function() return true end
+    p.GetShootingJoystick = function() return { LengthSquared = function() return 1 end } end
+    host.reverie:AddCallback(host.env.ModCallbacks.MC_POST_PEFFECT_UPDATE, function(_, player, fail)
+        local pressed = host.reverie.Lib.Inputs.IsPressingShoot
+        assert(pressed(player) and not pressed(other))
+        if fail then error("failed player update") end
+        return false, nil, 17
+    end)
+    local update = host.reverieCallbacks[host.env.ModCallbacks.MC_POST_PEFFECT_UPDATE]
+    transfer()
+    local first, second, third = update(host.reverie, p)
+    assert(first == false and second == nil and third == 17)
+    assert(host.reverie.Lib.Inputs.IsPressingShoot == physical)
+    assert(not pcall(update, host.reverie, p, true) and host.reverie.Lib.Inputs.IsPressingShoot == physical)
+end
+
+do
+    local function sprite()
+        return {
+            Load = noop, IsFinished = function() return false end,
+            SetFrame = function(self, anim, frame) self.anim, self.frame = anim, frame end,
+            GetAnimation = function(self) return self.anim end, GetFrame = function(self) return self.frame end,
+        }
+    end
+    local function eyes(peer)
+        local addon = peer.reverie.CuerLibAddon
+        local eye = addon.ModComponents.ModPart:New("Psychic Eye Familiar", "PsycheEye")
+        eye.Variant = 71
+        peer.reverie.Familiars = { PsycheEye = eye }
+        local copies = {}
+        for i, owner in ipairs({ 1, 2, 2 }) do
+            local familiar = { InitSeed = i == 3 and 90 or 80, Player = peer.byBody[owner], data = {} }
+            function familiar:GetData() return self.data end
+            function familiar:ToFamiliar() return self end
+            function familiar:ToPlayer() return nil end
+            local bar = sprite()
+            bar:SetFrame("Charging", peer == host and 10 * i or 1)
+            eye:SetTempEntityField(familiar, { ChargeBarSprite = bar, MindControlCharge = i })
+            copies[i] = familiar
+        end
+        peer.env.Sprite = sprite
+        peer.env.Isaac.FindByType = function(_, variant) return variant == eye.Variant and copies or {} end
+        return eye, copies
+    end
+    local hostEye, originals = eyes(host)
+    local guestEye, replicas = eyes(guest)
+    local renderId = guest.env.ModCallbacks.MC_POST_FAMILIAR_RENDER
+    guest.reverie:AddCallback(renderId, function(_, familiar, fail)
+        local data = guestEye:GetTempData(familiar, false)
+        if fail then error("failed eye render") end
+        return data and data.ChargeBarSprite:GetFrame(), nil, "rendered"
+    end, guestEye.Variant)
+    local draw = guest.reverieCallbacks[renderId]
+    transfer()
+    for i, familiar in ipairs(replicas) do
+        local frame, gap, tag = draw(guest.reverie, familiar)
+        assert(frame == 10 * i and gap == nil and tag == "rendered")
+        assert(guestEye:GetTempData(familiar, false).ChargeBarSprite:GetFrame() == 1)
+    end
+    local oldRoot = replicas[2]:GetData().REVERIE
+    assert(not pcall(draw, guest.reverie, replicas[2], true) and replicas[2]:GetData().REVERIE == oldRoot)
+    hostEye:SetTempEntityField(originals[2], nil)
+    transfer()
+    assert(not draw(guest.reverie, replicas[2]) and draw(guest.reverie, replicas[3]) == 30)
+end
+
 local contractKey, attackKey = "Closure_Contracts", "ATJ_ClosureBloodMistAttack"
 local contracts = {}
 for i, body in ipairs(host.byBody) do
