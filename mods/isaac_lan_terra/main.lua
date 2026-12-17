@@ -54,10 +54,13 @@ local function install(target, api)
     local bodyCount = 16
     hud.weapons = renderCharges(target, lan)
     hud.familiar = familiarBars(lan, function() return math.floor(14500 / bodyCount) end)
-    target.addCleanup(function() target.terraHud = nil end)
     local function isGuest()
         return lan:IsActive() and not lan:IsAuthority()
     end
+    target.terraGuest = isGuest
+    target.addCleanup(function()
+        target.terraHud, target.terraGuest = nil, nil
+    end)
     -- Restore only a method we still own. A later wrapper can keep calling this
     -- one after uninstall: the closed LAN handle then selects the original.
     local function guestMethod(owner, name, guest)
@@ -172,10 +175,19 @@ local function install(target, api)
 end
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 2, modName = "Arknights : Terra, a Journey",
+    id = namespace, adapterVersion = 3, modName = "Arknights : Terra, a Journey",
     targets = { { workshopId = "3631023221" } }, probe = probe, install = install,
-    callbackIds = { ModCallbacks.MC_POST_PLAYER_RENDER, ModCallbacks.MC_POST_FAMILIAR_RENDER },
+    callbackIds = {
+        ModCallbacks.MC_POST_PLAYER_RENDER, ModCallbacks.MC_POST_FAMILIAR_RENDER, ModCallbacks.MC_POST_SLOT_INIT,
+    },
     dispatch = function(target, record, ...)
+        -- Only the host rolls Angelina and Liuer replacements. Rolling on a guest
+        -- can remove the beggar while the replica is still applying its fields.
+        if record.id == ModCallbacks.MC_POST_SLOT_INIT
+            and (record.param == SlotVariant.KEY_MASTER or record.param == SlotVariant.BEGGAR)
+            and target.terraGuest and target.terraGuest() then
+            return
+        end
         local hud = target.terraHud
         if hud then
             local render = record.id == ModCallbacks.MC_POST_PLAYER_RENDER and hud.render

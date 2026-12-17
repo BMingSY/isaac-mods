@@ -32,7 +32,7 @@ local function setup(slot)
     end
     for _, name in ipairs({
         "ModCallbacks", "CallbackPriority", "PlayerType", "CollectibleType", "TrinketType", "CacheFlag",
-        "PickupPrice", "PillEffect", "ActiveSlot", "EntityType", "PickupVariant", "ItemConfig", "ItemType",
+        "PickupPrice", "PillEffect", "ActiveSlot", "EntityType", "PickupVariant", "SlotVariant", "ItemConfig", "ItemType",
     }) do env[name] = enumerators() end
     local function id() return 1 end
     setmetatable(env.Isaac, { __index = { GetPlayerTypeByName = id, GetItemIdByName = id, GetCardIdByName = id,
@@ -72,7 +72,9 @@ local function setup(slot)
     terra.AddPriorityCallback = function(_, name, order, fn)
         if order == -10000000 then callbacks[name] = fn end
     end
-    terra.AddCallback = function(_, name, fn)
+    peer.slotInit = {}
+    terra.AddCallback = function(_, name, fn, param)
+        if name == env.ModCallbacks.MC_POST_SLOT_INIT then peer.slotInit[param or false] = fn end
         if name == env.ModCallbacks.MC_POST_PLAYER_RENDER then peer.terraDraw = fn end
         if name == env.ModCallbacks.MC_POST_GLOWING_HOURGLASS_SAVE
             or name == env.ModCallbacks.MC_POST_GLOWING_HOURGLASS_LOAD then callbacks[name] = fn end
@@ -140,6 +142,24 @@ local function setup(slot)
 end
 
 local host, guest = setup(0), setup(1)
+local function checkBeggars(peer, canReplace)
+    local variants = peer.env.SlotVariant
+    local init = peer.env.ModCallbacks.MC_POST_SLOT_INIT
+    local function replace(_, slot) slot.replaced = true end
+    local function initialize(_, slot) slot.initialized = true end
+    peer.terra:AddCallback(init, initialize)
+    for _, variant in ipairs({ variants.KEY_MASTER, variants.BEGGAR, variants.BLOOD_DONATION_MACHINE }) do
+        peer.terra:AddCallback(init, replace, variant)
+        local slot = { Variant = variant }
+        peer.slotInit[false](peer.terra, slot)
+        peer.slotInit[variant](peer.terra, slot)
+        assert(slot.initialized)
+        assert((slot.replaced == true) == (canReplace or variant == variants.BLOOD_DONATION_MACHINE),
+            "Terra must leave replicated beggars intact")
+    end
+end
+checkBeggars(host, true)
+checkBeggars(guest, false)
 local function transfer()
     host.bridge.commit()
     local data = host.bridge.states.capture()
@@ -342,13 +362,16 @@ assert(guest.terra.StatsManager.GetPersistentIntelligence(guest.byBody[2]) == 0)
 assert(guest.satori:GetData(guest.byBody[2], false) == nil)
 guest.api:SetAdapterEnabled("isaac-mods.reverie", false)
 guest.api:SetAdapterEnabled("isaac-mods.terra", false)
+checkBeggars(guest, true)
 assert(guest.stone:GetUsedTimes() == -9 and guest.satori:GetPlayerField(guest.byBody[2], "Addiction") == 72)
 assert(resourceGuest.Get("Arcane") == 0)
 guest.api:SetAdapterEnabled("isaac-mods.reverie", true)
 guest.api:SetAdapterEnabled("isaac-mods.terra", true)
+checkBeggars(guest, false)
 transfer()
 assert(guest.stone:GetUsedTimes() == 0 and resourceGuest.Get("Arcane") == 1)
 guest.active, guest.networked = 0, 0
+checkBeggars(guest, true)
 assert(guest.stone:GetUsedTimes() == -9)
 resourceGuest.Set("Arcane", 5)
 assert(resourceGuest.Get("Arcane") == 5 and guest.resourceEvents() == events + 1)
