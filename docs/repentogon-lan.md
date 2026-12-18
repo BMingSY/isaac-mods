@@ -2,6 +2,8 @@
 
 七个适配包各自安装和发布。房主和客机选择同一款原 Mod、它的前置和对应的适配包，使用普通《忏悔》J835、REPENTOGON 1.0.12e 及带 Mod 状态同步接口的 Isaac LAN。每个适配包都可从创意工坊单独订阅，也可将 ZIP 解压到游戏的 Mod 目录。大地巡旅和东方幻想曲本体沿用各自的独立适配包。[REPENTOGON 1.0.12e](https://github.com/TeamREPENTOGON/REPENTOGON/releases/tag/1.0.12e) · [Isaac LAN 状态接口](https://github.com/BMingSY/isaac-lan/pull/247) · [各适配包的工坊链接](https://github.com/BMingSY/isaac-mods/blob/main/docs/steam-workshop.md#普通忏悔的-isaac-lan-适配包)
 
+七个适配包都声明支持状态同步与帧同步。状态同步时，客机根据房主发来的数据显示角色和房间状态。帧同步需要联机扩展提供 `IsLockstep()`，主客机都使用本地模拟的数据。Ambush Spawn Indicators 的刷怪队列和 Last Judgement 的部分 Boss 死亡效果按模拟帧推进，分房与追帧期间也会执行。进度条图标沿用本机的显示设置。
+
 ## 工坊范围
 
 2026-12-04 按 Steamworks 的历史独立订阅人数降序，从《以撒的结合》所有类型条目中筛选当前工坊包能在 J835 上使用、作者要求安装 REPENTOGON 的 Mod。排名包含菜单和界面。检查依据包括工坊依赖、作者说明和原包入口。[Steam 订阅榜](https://steamcommunity.com/workshop/browse/?appid=250900&browsesort=totaluniquesubscribers) · [Steamworks 排序定义](https://partner.steamgames.com/doc/api/ISteamUGC#EUGCQuery)

@@ -116,7 +116,7 @@ return function(lan, mod, contractsKey)
         })
     end
     local function render(original, self, p, ...)
-        if not p or not lan:IsActive() or lan:IsAuthority() or not lan:IsReady() then
+        if not p or not lan:IsActive() or lan:IsAuthority() or (lan.IsLockstep and lan:IsLockstep()) or not lan:IsReady() then
             return original(self, p, ...)
         end
         local id = lan:GetPlayerId(p)

@@ -2,6 +2,9 @@
 -- MC_POST_UPDATE only runs in the host's own room when the party splits.
 return function(mod, view, target, hostCallbacks)
     local rooms, bodyRooms, current = {}, {}, nil
+    local function lockstep()
+        return view.lan.IsLockstep and view.lan:IsLockstep()
+    end
     local function identify()
         local level = Game():GetLevel()
         local desc = level:GetCurrentRoomDesc()
@@ -34,7 +37,7 @@ return function(mod, view, target, hostCallbacks)
     local originalQueue = mod.QueueWaveSpawns
     local function queue(self, ...)
         if not view.lan:IsActive() then return originalQueue(self, ...) end
-        if not view.lan:IsAuthority() then return end
+        if not (view.lan:IsAuthority() or lockstep()) then return end
         local key = identify()
         return inRoom(key, roomState(key), originalQueue, self, ...)
     end
@@ -49,7 +52,7 @@ return function(mod, view, target, hostCallbacks)
         mod:UpdateSpawnManager()
     end
     local function actorTick(_, player)
-        if not view.lan:IsActive() or not view.lan:IsAuthority() then return end
+        if not view.lan:IsActive() or not (view.lan:IsAuthority() or lockstep()) then return end
         local key, desc = identify()
         local id = view.lan:GetPlayerId(player)
         if not id then return end
@@ -60,12 +63,14 @@ return function(mod, view, target, hostCallbacks)
             for _, other in pairs(bodyRooms) do if other == previous then occupied = true end end
             if not occupied then rooms[previous] = nil end
         end
-        local own = view.lan:GetLocalRoom()
-        if not own or own.index == desc.SafeGridIndex and own.dimension == desc:GetDimension() then return end
+        if not lockstep() then
+            local own = view.lan:GetLocalRoom()
+            if not own or own.index == desc.SafeGridIndex and own.dimension == desc:GetDimension() then return end
+        end
         local room = roomState(key)
         if room.updated == Game():GetFrameCount() then return end
         inRoom(key, room, function()
-            -- A remote room has no host render pass to observe a new wave.
+            -- Use simulation time for all lockstep rooms, including hidden and replayed rooms.
             if Game():GetRoom():IsAmbushActive() or Game():IsGreedMode() then
                 for _, entity in ipairs(Isaac.GetRoomEntities()) do
                     if mod:IsWaveSpawn(entity) and mod:WaveManager(entity) then break end
@@ -81,9 +86,13 @@ return function(mod, view, target, hostCallbacks)
     return function(record, ...)
         if not hostCallbacks[record.original] and record.original ~= mod.ResetEverything then return record.original(...) end
         if not view.lan:IsActive() then return record.original(...) end
-        if not view.lan:IsAuthority() then return end
+        if not (view.lan:IsAuthority() or lockstep()) then return end
         local key = identify()
         local room = roomState(key)
+        if lockstep() and (record.original == mod.WaveManager or record.original == mod.UpdateSpawnManager) then
+            -- The actor tick already observes waves and advances the manager.
+            return
+        end
         if record.original == mod.ResetEverything then
             -- Joining an occupied room must keep its live wave. A fresh room
             -- starts empty, matching ResetEverything without removing a peer's locker.

@@ -186,6 +186,19 @@ checkSwordRemoval(guest, false)
 checkSwordRemoval(guest, false)
 checkSwordRemoval(host, true)
 checkSwordRemoval(guest, false)
+-- A real removal and an upstream resource write must run on each simulator.
+for slot = 0, 1 do
+    local peer = setup(slot)
+    peer.lockstep = true
+    peer.bridge.poll()
+    peer.bridge.commit()
+    checkSwordRemoval(peer, true)
+    checkBeggars(peer, true)
+    local resources = peer.terra.ExtraResources
+    resources.Set("Arcane", 5)
+    assert(resources.Get("Arcane") == 5)
+end
+
 local function transfer()
     host.bridge.commit()
     local data = host.bridge.states.capture()

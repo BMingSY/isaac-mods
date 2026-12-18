@@ -58,10 +58,14 @@ return function(target, lan)
         if not ok then error(reason, 0) end
     end
     local function remote(_, p)
-        if not lan:IsActive() or not lan:IsReady() or not lan:IsAuthority() or lan:IsLocalPlayer(p) then return end
-        local own = lan:GetLocalRoom()
-        local desc = Game():GetLevel():GetCurrentRoomDesc()
-        if not own or own.index == desc.SafeGridIndex and own.dimension == desc:GetDimension() then return end
+        if not lan:IsActive() or not lan:IsReady() then return end
+        -- Charge and release must run once per game tick even during replay.
+        if not (lan.IsLockstep and lan:IsLockstep()) then
+            if not lan:IsAuthority() or lan:IsLocalPlayer(p) then return end
+            local own = lan:GetLocalRoom()
+            local desc = Game():GetLevel():GetCurrentRoomDesc()
+            if not own or own.index == desc.SafeGridIndex and own.dimension == desc:GetDimension() then return end
+        end
         local id, frame = lan:GetPlayerId(p), Game():GetFrameCount()
         if not id or last[id] == frame then return end
         last[id] = frame
@@ -94,8 +98,10 @@ return function(target, lan)
     end
     return function(record, nextRender, self, ent, ...)
         if not lan:IsActive() then return nextRender(record.original, self, ent, ...) end
+        local frames = lan.IsLockstep and lan:IsLockstep()
         if record.id == callbacks.MC_POST_FAMILIAR_RENDER and record.param == frost then
             frostRender = record.original
+            if frames then return draw(ent, ent:GetData()[frostKey], frostBar) end
             if not lan:IsAuthority() then
                 local owner = ent.Player
                 local row = owner and rows[lan:GetPlayerId(owner)]
@@ -112,6 +118,8 @@ return function(target, lan)
                 local result = table.pack(nextRender(record.original, self, ent, ...))
                 if data[aegirKey] ~= before then aegirRender = record.original end
                 return table.unpack(result, 1, result.n)
+            elseif record.original == aegirRender and frames then
+                return draw(ent, ent:GetData()[aegirKey], aegirBar)
             elseif record.original == aegirRender and not lan:IsAuthority() then
                 local row = rows[lan:GetPlayerId(ent)]
                 return draw(ent, row and row.aegir, aegirBar)

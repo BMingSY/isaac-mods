@@ -6,7 +6,7 @@
     <description>同步 Mama Plum 和 AIDS 的阶段与死亡事件。分房后，Pinky 的落地弹幕、Haemotoxia 的出场和死亡、Cyabin Goo 的落地判定由房主推进。客机可读取 Topsy Gut 的锚定状态。
 
 适用于普通《忏悔》和 REPENTOGON 1.0.12e。房主和客机都需启用 Custom Stage API、Last Judgement 和本适配包，并使用带 Mod 状态同步接口的 Isaac LAN。</description>
-    <version>0.2.0</version>
+    <version>0.2.3</version>
     <visibility>Public</visibility>
     <tag id="Lua"/>
     <tag id="Tweaks"/>

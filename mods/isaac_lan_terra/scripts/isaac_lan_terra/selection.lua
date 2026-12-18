@@ -5,10 +5,12 @@ return function(target, lan, save, key)
     local contracts = mod.ClosureContracts
     if not contracts or type(contracts.GetActiveSlotCount) ~= "function" or type(contracts.IsSlotAvailable) ~= "function" then return end
     local function sample(_, player)
-        if not lan:IsActive() or not lan:IsAuthority() or not lan:IsReady() or lan:IsLocalPlayer(player) then return end
+        if not lan:IsActive() or not lan:IsReady() then return end
+        local frames = lan.IsLockstep and lan:IsLockstep()
+        if not frames and (not lan:IsAuthority() or lan:IsLocalPlayer(player)) then return end
         local id = lan:GetPlayerId(player)
         if not id then return end
-        if not save.IsSessionReady() or Game():IsPaused() or not player.ControlsEnabled or player:IsCoopGhost() then
+        if not save.IsSessionReady() or (not frames and Game():IsPaused()) or not player.ControlsEnabled or player:IsCoopGhost() then
             pending[id], previous[id] = nil, nil
             return
         end

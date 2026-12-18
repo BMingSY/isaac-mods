@@ -55,7 +55,7 @@ local function install(target, api)
     hud.weapons = renderCharges(target, lan)
     hud.familiar = familiarBars(lan, function() return math.floor(14500 / bodyCount) end)
     local function isGuest()
-        return lan:IsActive() and not lan:IsAuthority()
+        return lan:IsActive() and not lan:IsAuthority() and not (lan.IsLockstep and lan:IsLockstep())
     end
     target.terraGuest = isGuest
     target.addCleanup(function()
@@ -175,14 +175,15 @@ local function install(target, api)
 end
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 3, modName = "Arknights : Terra, a Journey",
+    id = namespace, adapterVersion = 4, modName = "Arknights : Terra, a Journey",
+    syncModes = { "state", "lockstep" },
     targets = { { workshopId = "3631023221" } }, probe = probe, install = install,
     callbackIds = {
         ModCallbacks.MC_POST_PLAYER_RENDER, ModCallbacks.MC_POST_FAMILIAR_RENDER, ModCallbacks.MC_POST_SLOT_INIT,
     },
     dispatch = function(target, record, ...)
-        -- Only the host rolls Angelina and Liuer replacements. Rolling on a guest
-        -- can remove the beggar while the replica is still applying its fields.
+        -- State replicas must not replace a beggar while applying its snapshot.
+        -- Lockstep runs the original spawn callback on each simulation.
         if record.id == ModCallbacks.MC_POST_SLOT_INIT
             and (record.param == SlotVariant.KEY_MASTER or record.param == SlotVariant.BEGGAR)
             and target.terraGuest and target.terraGuest() then

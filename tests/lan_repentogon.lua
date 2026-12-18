@@ -14,8 +14,9 @@ local function loadAdapter(env, name)
     end
     return assert(loadfile(root .. "main.lua", "t", env))()
 end
-local function setup(slot)
+local function setup(slot, lockstep)
     local peer = runtime.peer(slot)
+    peer.lockstep = lockstep
     local env, callbacks = peer.env, {}
     env.REPENTOGON = true
     env.ModCallbacks = { MC_POST_GAME_STARTED = 15, MC_PRE_MOD_UNLOAD = 17, MC_PRE_PLAYER_RENDER = 41, MC_PRE_PLAYERHUD_RENDER_ACTIVE_ITEM = 52 }
@@ -66,10 +67,106 @@ local function setup(slot)
     if slot == 0 then for _, name in ipairs(directories) do loadAdapter(env, name) end end
     observe(bael, "3086775418"); observe(matt, "3408993906")
     if slot == 1 then for _, name in ipairs(directories) do loadAdapter(env, name) end end
-    peer.bridge.registry.poll()
+    if lockstep then
+        local ids = env.ModCallbacks
+        ids.MC_POST_NPC_RENDER, ids.MC_NPC_UPDATE, ids.MC_POST_PEFFECT_UPDATE, ids.MC_POST_RENDER = 83, 84, 85, 86
+        env.EffectVariant.TARGET = 30
+        env.Vector = { Zero = {} }
+        local function noop() end
+        local function constant(x) return function() return x end end
+        local ok = constant(true)
+        local game = env.Game()
+        local desc = { SpawnSeed = 250, GetDimension = constant(0), SafeGridIndex = 84 }
+        game.GetLevel = constant({ GetCurrentRoomDesc = constant(desc), GetStage = constant(1), GetStageType = constant(0) })
+        game.GetRoom = constant({ IsAmbushActive = constant(false) })
+        game.IsGreedMode = constant(false)
+        env.Game = constant(game)
+
+        local ambush = env.RegisterMod("Ambush Spawn Indicators")
+        ambush.QueueWaveSpawns, ambush.CreateMarker, ambush.EventSpawn = ok, noop, noop
+        peer.advances = 0
+        function ambush:UpdateSpawnManager() peer.advances = peer.advances + 1 end
+        observe(ambush, "3445014938")
+        ambush:AddCallback(ids.MC_POST_RENDER, ambush.UpdateSpawnManager)
+        peer.ambush = ambush
+
+        local judgement = env.RegisterMod("Last Judgement")
+        judgement.ENT = { MamaPlum = { ID = 920, Var = 30 }, Aids = { ID = 910, Var = 35 } }
+        judgement.GetEntityData = constant({})
+        local plum = judgement.ENT.MamaPlum
+        local npc = { Type = plum.ID, Variant = plum.Var, InitSeed = 452, State = 18 }
+        npc.ToNPC = constant(npc)
+        env.Isaac.GetRoomEntities = constant({ npc })
+        observe(judgement, "3343815332")
+        judgement:AddCallback(ids.MC_NPC_UPDATE, ok, plum.ID)
+        peer.deaths = 0
+        judgement:AddCallback(ids.MC_POST_NPC_RENDER, function() peer.deaths = peer.deaths + 1 end, plum.ID)
+        peer.judgement, peer.npc = judgement, npc
+
+        env.CustomHealthAPI = { Helper = { RenderPlayerHPBar = function(player)
+            return player:GetData().localHP
+        end } }
+        local plus = env.RegisterMod("Repentance Plus")
+        plus.vaultOfHavocPostRender = noop
+        function plus:OnGameRender(p) return p:GetData().magicPenCooldown end
+        observe(plus, "2627014611")
+        plus:AddCallback(ids.MC_POST_RENDER, plus.OnGameRender)
+        peer.plus = plus
+
+        local mgo = env.RegisterMod("Reverie+")
+        mgo.CuerLibAddon = { ModComponents = { ModPart = {} } }
+        mgo.GetPlayerData = constant({})
+        mgo.Collectibles = { Megrez = { GetPlayerField = noop }, SaigyouAyakashi = {},
+            Alioth = { GetGlobalField = noop, GetRoomMetCollectiblesNum = constant(4) } }
+        observe(mgo, "3387954355")
+        peer.mgo = mgo
+        local bar = env.RegisterMod("UniqueProgressBarIcon")
+        bar.SaveManager = { Save = noop }
+        bar.OnNightmareShow, bar.LoadIsaacIcons = noop, ok
+        observe(bar, "3228200009")
+        peer.bar = bar
+    end
+    peer.bridge.registry.poll(peer.bridge.info())
     peer.bael, peer.matt, peer.callbacks = bael, matt, callbacks
     peer.saves = function() return saves end
     return peer
+end
+
+-- Lockstep has no replicated Mod state. Both simulators must read their
+-- own values and run gameplay once per tick, independent of draw count.
+for _, peer in ipairs({ setup(0, true), setup(1, true) }) do
+    for _, entry in ipairs(peer.api:GetAdapters()) do assert(entry.state == "active", entry.id) end
+    assert(#peer.api:GetAdapters() == #directories)
+    peer.bridge.commit()
+    local ids, player = peer.env.ModCallbacks, peer.actors[2]
+    local function invoke(mod, id, ...)
+        for _, record in ipairs(peer.callbacks[id]) do
+            if record.Mod == mod then return record.Function(mod, ...) end
+        end
+        error("missing callback for " .. mod.Name)
+    end
+    peer.save.PrideValue = 7
+    assert(peer.bael.GetPData().PrideValue == 7)
+    player:GetData().tech5090Percent = 76
+    player:GetData().magicPenCooldown = 4
+    player:GetData().localHP = 6
+    assert(peer.env.CustomHealthAPI.Helper.RenderPlayerHPBar(player) == 6)
+    assert(invoke(peer.matt, ids.MC_PRE_PLAYER_RENDER, player) == 76)
+    assert(peer.ambush:QueueWaveSpawns())
+    assert(invoke(peer.judgement, ids.MC_NPC_UPDATE, peer.npc))
+    assert(invoke(peer.plus, ids.MC_POST_RENDER, player) == 4)
+    assert(peer.mgo.Collectibles.Alioth:GetRoomMetCollectiblesNum() == 4)
+    assert(peer.bar:LoadIsaacIcons())
+    for _, actor in ipairs(peer.actors) do
+        invoke(peer.ambush, ids.MC_POST_PEFFECT_UPDATE, actor)
+        invoke(peer.judgement, ids.MC_POST_PEFFECT_UPDATE, actor)
+    end
+    assert(peer.advances == 1 and peer.deaths == 1)
+    for _ = 1, 2 do
+        invoke(peer.ambush, ids.MC_POST_RENDER)
+        invoke(peer.judgement, ids.MC_POST_NPC_RENDER, peer.npc)
+    end
+    assert(peer.advances == 1 and peer.deaths == 1)
 end
 
 local host, guest = setup(0), setup(1)

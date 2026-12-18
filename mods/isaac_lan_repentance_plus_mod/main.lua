@@ -24,8 +24,9 @@ local function lend(set, dest, row, keys)
     for _, key in ipairs(keys) do set(dest, key, row and row[key]) end
 end
 
-local function guest(view)
-    return view.lan:IsActive() and view.lan:IsReady() and not view.lan:IsAuthority()
+local function replica(lan)
+    return lan:IsActive() and lan:IsReady() and not lan:IsAuthority()
+        and not (lan.IsLockstep and lan:IsLockstep())
 end
 
 local function withFields(prepare, original, ...)
@@ -68,7 +69,7 @@ end
 
 local function connect(m, view)
     return function(record, ...)
-        if record.original ~= m.OnGameRender or not guest(view) then return record.original(...) end
+        if record.original ~= m.OnGameRender or not replica(view.lan) then return record.original(...) end
         local args = table.pack(...)
         return view.lan:WithLocalView(function()
             return view.fields(function(set)
@@ -95,7 +96,8 @@ end
 local active
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 2, modName = "Repentance Plus",
+    id = namespace, adapterVersion = 3, modName = "Repentance Plus",
+    syncModes = { "state", "lockstep" },
     targets = { { workshopId = "2627014611" } },
     probe = function(target)
         if available(target.mod) then return "ready" end
@@ -105,7 +107,7 @@ api:RegisterAdapter({
         local mod = target.mod
         local lan = sdk:Attach(mod, namespace)
         local bodies = 16
-        connectHearts(target, lan, withFields, function() return math.floor(14500 / bodies) end)
+        connectHearts(target, lan, replica, withFields, function() return math.floor(14500 / bodies) end)
         local shared
         lan:RegisterState({
             id = "00-run", version = 2, scope = "run",

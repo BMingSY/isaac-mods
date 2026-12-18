@@ -60,7 +60,8 @@ return function(target, lan)
         end,
     })
     return function(original, self, player, ...)
-        if not lan:IsActive() or not lan:IsReady() or lan:IsAuthority() then return original(self, player, ...) end
+        if not lan:IsActive() or not lan:IsReady() or lan:IsAuthority()
+            or (lan.IsLockstep and lan:IsLockstep()) then return original(self, player, ...) end
         local id = lan:GetPlayerId(player)
         local row = rows[id]
         if not row then return original(self, player, ...) end

@@ -33,7 +33,8 @@ return function(mod, lan, bodyBudget)
 
     return function(record, self, familiar, ...)
         local eye = mod.Familiars and mod.Familiars.PsycheEye
-        if not eye or record.param ~= eye.Variant or not lan:IsActive() or not lan:IsReady() or lan:IsAuthority() then
+        if not eye or record.param ~= eye.Variant or not lan:IsActive() or not lan:IsReady() or lan:IsAuthority()
+            or (lan.IsLockstep and lan:IsLockstep()) then
             return record.original(self, familiar, ...)
         end
         local owner = familiar.Player and lan:GetPlayerId(familiar.Player)
