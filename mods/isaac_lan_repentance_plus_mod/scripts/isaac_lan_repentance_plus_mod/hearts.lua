@@ -30,7 +30,7 @@ local function capture(player, budget, tracked)
     if custom or tracked then return result end
 end
 
-return function(target, lan, withFields, budget)
+return function(target, lan, replica, withFields, budget)
     local helper = CustomHealthAPI and CustomHealthAPI.Helper
     if not helper or type(helper.RenderPlayerHPBar) ~= "function" then return end
     local players, tracked = {}, {}
@@ -46,7 +46,7 @@ return function(target, lan, withFields, budget)
     })
     local original = helper.RenderPlayerHPBar
     local function render(player, ...)
-        if not lan:IsActive() or not lan:IsReady() or lan:IsAuthority() then return original(player, ...) end
+        if not replica(lan) then return original(player, ...) end
         local row = players[lan:GetPlayerId(player)]
         if not row then return original(player, ...) end
         local definitions = CustomHealthAPI.PersistentData.HealthDefinitions

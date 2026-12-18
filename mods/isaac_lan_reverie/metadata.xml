@@ -8,7 +8,7 @@
 在《忏悔》和《忏悔+》中，戎璎花可用自己的射击键蓄石和投掷，客机可看到精神眼的蓄力条。
 
 房主和客机都需要启用 CuerLib、《幻想曲：东方的结合》和本适配包，并使用含 Mod 状态同步接口的 Isaac LAN。</description>
-    <version>0.2.2</version>
+    <version>0.2.3</version>
     <visibility>Public</visibility>
     <tag id="Lua"/>
     <tag id="Tweaks"/>

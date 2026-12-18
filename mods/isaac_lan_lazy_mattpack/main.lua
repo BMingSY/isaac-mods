@@ -26,6 +26,7 @@ end
 
 local function guest(view)
     return view.lan:IsActive() and view.lan:IsReady() and not view.lan:IsAuthority()
+        and not (view.lan.IsLockstep and view.lan:IsLockstep())
 end
 
 local function withFields(prepare, original, ...)
@@ -85,7 +86,8 @@ end
 local active, playedLan
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 2, modName = "MattPack",
+    id = namespace, adapterVersion = 3, modName = "MattPack",
+    syncModes = { "state", "lockstep" },
     targets = { { workshopId = "3408993906" } },
     probe = function(target)
         if available(target.mod) then return "ready" end

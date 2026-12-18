@@ -6,7 +6,7 @@
     <description>同步 Greed’s Heart、Vault of Havoc 的储敌数以及三种道具的就绪提示。客机的血量栏显示本角色的特殊红心、魂心和覆盖在心上的图案。
 
 适用于普通《忏悔》和 REPENTOGON 1.0.12e。房主和客机都需启用 Repentance Plus! 和本适配包，并使用带 Mod 状态同步接口的 Isaac LAN。</description>
-    <version>0.2.0</version>
+    <version>0.2.3</version>
     <visibility>Public</visibility>
     <tag id="Lua"/>
     <tag id="Tweaks"/>

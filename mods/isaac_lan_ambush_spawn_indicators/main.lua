@@ -9,6 +9,7 @@ if not supported then return end
 
 local function guest(view)
     return view.lan:IsActive() and view.lan:IsReady() and not view.lan:IsAuthority()
+        and not (view.lan.IsLockstep and view.lan:IsLockstep())
 end
 
 local function withFields(prepare, original, ...)
@@ -110,7 +111,8 @@ end
 local active, playedLan
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 2, modName = "Ambush Spawn Indicators",
+    id = namespace, adapterVersion = 3, modName = "Ambush Spawn Indicators",
+    syncModes = { "state", "lockstep" },
     targets = { { workshopId = "3445014938" } },
     probe = function(target)
         if available(target.mod) then return "ready" end

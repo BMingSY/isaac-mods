@@ -31,6 +31,7 @@ end
 
 local function guest(view)
     return view.lan:IsActive() and view.lan:IsReady() and not view.lan:IsAuthority()
+        and not (view.lan.IsLockstep and view.lan:IsLockstep())
 end
 
 local function projected(source, keys, values)
@@ -125,11 +126,21 @@ local function connect(m, view, target)
     -- host but has no host render pass. These two workshop callbacks
     -- advance death events and create real entities during rendering.
     local seen, lastFrame = {}, nil
+    local advancing = false
+    local function lockstep()
+        return view.lan.IsLockstep and view.lan:IsLockstep()
+    end
+    local function simulateRender(fn, npc)
+        advancing = true
+        local ok, err = pcall(fn, m, npc, Vector.Zero)
+        advancing = false
+        if not ok then error(err, 0) end
+    end
     local function remoteDeathEvents()
-        if not view.lan:IsActive() or not view.lan:IsAuthority() then return end
+        if not view.lan:IsActive() or not (view.lan:IsAuthority() or lockstep()) then return end
         local own = view.lan:GetLocalRoom()
         local desc = Game():GetLevel():GetCurrentRoomDesc()
-        if not own or own.index == desc.SafeGridIndex and own.dimension == desc:GetDimension() then return end
+        if not lockstep() and (not own or own.index == desc.SafeGridIndex and own.dimension == desc:GetDimension()) then return end
         local key, frame = desc.SpawnSeed .. "/" .. desc:GetDimension() .. "/" .. desc.SafeGridIndex, Game():GetFrameCount()
         if frame ~= lastFrame then seen, lastFrame = {}, frame end
         if seen[key] then return end
@@ -142,7 +153,7 @@ local function connect(m, view, target)
                     m[method](m, npc, npc:GetSprite(), m:GetEntityData(npc))
                 elseif npc and (npc.State == 1 or npc.State == 18 or npc:GetSprite():IsPlaying("Death")) then
                     for _, cb in ipairs(Isaac.GetCallbacks(ModCallbacks.MC_POST_NPC_RENDER)) do
-                        if cb.Mod == m and cb.Param == npc.Type then cb.Function(m, npc, Vector.Zero) end
+                        if cb.Mod == m and cb.Param == npc.Type then simulateRender(cb.Function, npc) end
                     end
                 end
             end
@@ -153,12 +164,18 @@ local function connect(m, view, target)
     view.lan:On("StateReset", function() seen, lastFrame = {}, nil end)
     return function(record, ...)
         local ent = select(2, ...)
-        -- Both death render callbacks spawn new entities (SackBurst or
-        -- BloodExplode). The host already includes their result in the room.
-        if (record.id == ModCallbacks.MC_POST_NPC_RENDER or record.id == ModCallbacks.MC_NPC_UPDATE)
-            and ent and view.lan:IsActive() and not view.lan:IsAuthority() then
+        -- State replicas consume host results. In lockstep keep NPC updates and
+        -- run death effects only in the simulation pass, never a second time on draw.
+        if ent and not advancing and view.lan:IsActive()
+            and (record.id == ModCallbacks.MC_POST_NPC_RENDER or record.id == ModCallbacks.MC_NPC_UPDATE) then
             local keys = bossFields(m, ent)
-            if keys and keys ~= topsyFields then return end
+            if keys and keys ~= topsyFields then
+                if lockstep() then
+                    if record.id == ModCallbacks.MC_POST_NPC_RENDER then return end
+                elseif not view.lan:IsAuthority() then
+                    return
+                end
+            end
         end
         return record.original(...)
     end
@@ -167,7 +184,8 @@ end
 local active, playedLan
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 2, modName = "Last Judgement",
+    id = namespace, adapterVersion = 3, modName = "Last Judgement",
+    syncModes = { "state", "lockstep" },
     targets = { { workshopId = "3343815332" } },
     probe = function(target)
         if available(target.mod) then return "ready" end

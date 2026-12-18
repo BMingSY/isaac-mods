@@ -31,6 +31,7 @@ end
 
 local function guest(view)
     return view.lan:IsActive() and view.lan:IsReady() and not view.lan:IsAuthority()
+        and not (view.lan.IsLockstep and view.lan:IsLockstep())
 end
 
 local function projected(source, keys, values)
@@ -96,7 +97,8 @@ local function connect(m, view, target)
 end
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 2, modName = "Bael",
+    id = namespace, adapterVersion = 3, modName = "Bael",
+    syncModes = { "state", "lockstep" },
     targets = { { workshopId = "3086775418" } },
     probe = function(target)
         if available(target.mod) then return "ready" end

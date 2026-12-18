@@ -37,7 +37,8 @@ local function available(m)
 end
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 2, modName = "Reverie+",
+    id = namespace, adapterVersion = 3, modName = "Reverie+",
+    syncModes = { "state", "lockstep" },
     targets = { { workshopId = "3387954355" } },
     probe = function(target)
         if available(target.mod) then return "ready" end
@@ -57,7 +58,8 @@ api:RegisterAdapter({
             apply = function(value, ctx) rooms[ctx.playerId] = value end,
         })
         method(target, alioth, "GetRoomMetCollectiblesNum", function(original, self)
-            if not (lan:IsActive() and lan:IsReady() and not lan:IsAuthority()) then return original(self) end
+            if not lan:IsActive() or not lan:IsReady() or lan:IsAuthority()
+                or (lan.IsLockstep and lan:IsLockstep()) then return original(self) end
             local player = lan:GetLocalPlayers()[1]
             return player and rooms[lan:GetPlayerId(player)]
         end)

@@ -42,7 +42,7 @@ return function(lan, budget)
         apply = function(value, ctx) players[ctx.playerId] = value end,
     })
     return function(original, self, fam, ...)
-        if not lan:IsActive() or not lan:IsReady() or lan:IsAuthority() or not fam or not fam.Player then
+        if not lan:IsActive() or not lan:IsReady() or lan:IsAuthority() or (lan.IsLockstep and lan:IsLockstep()) or not fam or not fam.Player then
             return original(self, fam, ...)
         end
         local row = players[lan:GetPlayerId(fam.Player)]

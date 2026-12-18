@@ -125,6 +125,7 @@ return function(target, lan, initial, extraPlayer)
 
     local function guest()
         return lan:IsActive() and lan:IsReady() and not lan:IsAuthority()
+            and not (lan.IsLockstep and lan:IsLockstep())
     end
     local function patch(owner, key, fn)
         local original, prior = owner[key], rawget(owner, key)

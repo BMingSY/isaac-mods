@@ -13,7 +13,8 @@ end
 local playedLan
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 2, modName = "UniqueProgressBarIcon",
+    id = namespace, adapterVersion = 3, modName = "UniqueProgressBarIcon",
+    syncModes = { "state", "lockstep" },
     targets = { { workshopId = "3228200009" } },
     probe = function(target)
         if available(target.mod) then return "ready" end

@@ -6,7 +6,7 @@
     <description>按角色显示 Tech 5090 的蓄力、Dead Litter 的主动栏变身动画，以及取得被动彼列之书后的主动栏图标。
 
 适用于普通《忏悔》和 REPENTOGON 1.0.12e。房主和客机都需启用 Lazy MattPack 和本适配包，并使用带 Mod 状态同步接口的 Isaac LAN。</description>
-    <version>0.2.0</version>
+    <version>0.2.3</version>
     <visibility>Public</visibility>
     <tag id="Lua"/>
     <tag id="Tweaks"/>
