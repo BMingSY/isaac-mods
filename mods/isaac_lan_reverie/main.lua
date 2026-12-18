@@ -34,8 +34,26 @@ local function probe(target)
     return "ready"
 end
 
+-- Replacing a cycling pedestal removes its old drawing on a replica.
+-- Only the authority may grant Void Sword, including on a real removal.
+local function voidSwordRewards(target, lan)
+    local items = target.mod.Collectibles
+    local sword = items and items.VoidSword
+    if type(sword) ~= "table" or type(sword.AddToPlayers) ~= "function" then return end
+    local grant, prior = sword.AddToPlayers, rawget(sword, "AddToPlayers")
+    local function award(self, ...)
+        if lan:IsActive() and not lan:IsAuthority() then return end
+        return grant(self, ...)
+    end
+    sword.AddToPlayers = award
+    target.addCleanup(function()
+        if sword.AddToPlayers == award then sword.AddToPlayers = prior end
+    end)
+end
+
 local function install(target, api)
     local lan = api:Attach(target.mod, namespace)
+    voidSwordRewards(target, lan)
     local bodyBudget = records(target, lan, names)
     target.reverieRender = render(target, lan)
     target.eikaUpdate = eikaInput(target.mod, lan)
@@ -46,7 +64,7 @@ local function install(target, api)
 end
 
 api:RegisterAdapter({
-    id = namespace, adapterVersion = 3, modName = "Reverie",
+    id = namespace, adapterVersion = 4, modName = "Reverie",
     targets = { { workshopId = "2538556220" } }, probe = probe, install = install,
     callbackIds = { ModCallbacks.MC_POST_PLAYER_RENDER, ModCallbacks.MC_POST_PEFFECT_UPDATE,
         ModCallbacks.MC_POST_FAMILIAR_RENDER },

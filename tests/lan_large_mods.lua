@@ -41,6 +41,7 @@ local function setup(slot)
     env.Game = function()
         local game = oldGame()
         game.GetSeeds = function() return { GetStartSeed = function() return 901 end } end
+        game.GetRoom = function() return { GetFrameCount = function() return 1 end } end
         return game
     end
     local function body(seed)
@@ -122,6 +123,9 @@ local function setup(slot)
     peer.reverie = reverie
     peer.reverieCallbacks = {}
     reverie.AddCallback = function(_, kind, fn) peer.reverieCallbacks[kind] = fn end
+    lib.Rewind = {}
+    lib.Players.GetPlayers = function() return peer.byBody end
+    reverie.Collectibles.VoidSword = module(reverieRoot, "scripts/items/th19/void_sword")
 
     local function observe(mod, workshopId)
         peer.modInfo = { directory = workshopId, workshopId = workshopId, metadataVersion = "test", sourceHash = "" }
@@ -160,6 +164,28 @@ local function checkBeggars(peer, canReplace)
 end
 checkBeggars(host, true)
 checkBeggars(guest, false)
+local function checkSwordRemoval(peer, shouldGrant)
+    local sword = peer.reverie.Collectibles.VoidSword
+    local pickup = { Variant = peer.env.PickupVariant.PICKUP_COLLECTIBLE, SubType = sword.Item,
+        ToPickup = function(self) return self end, Timeout = -1 }
+    local grants = {}
+    for _, player in ipairs(peer.byBody) do
+        player.AddCollectible = function(self, item)
+            assert(item == sword.Item)
+            grants[self] = (grants[self] or 0) + 1
+        end
+    end
+    peer.reverieCallbacks[peer.env.ModCallbacks.MC_POST_ENTITY_REMOVE](peer.reverie, pickup)
+    for _, player in ipairs(peer.byBody) do
+        player.AddCollectible = nil
+        assert((grants[player] or 0) == (shouldGrant and 1 or 0), "unexpected Void Sword grant")
+    end
+end
+-- Repeated pedestal swaps remove only the guest's copy. Real removal runs on both peers.
+checkSwordRemoval(guest, false)
+checkSwordRemoval(guest, false)
+checkSwordRemoval(host, true)
+checkSwordRemoval(guest, false)
 local function transfer()
     host.bridge.commit()
     local data = host.bridge.states.capture()
@@ -363,15 +389,18 @@ assert(guest.satori:GetData(guest.byBody[2], false) == nil)
 guest.api:SetAdapterEnabled("isaac-mods.reverie", false)
 guest.api:SetAdapterEnabled("isaac-mods.terra", false)
 checkBeggars(guest, true)
+checkSwordRemoval(guest, true)
 assert(guest.stone:GetUsedTimes() == -9 and guest.satori:GetPlayerField(guest.byBody[2], "Addiction") == 72)
 assert(resourceGuest.Get("Arcane") == 0)
 guest.api:SetAdapterEnabled("isaac-mods.reverie", true)
 guest.api:SetAdapterEnabled("isaac-mods.terra", true)
 checkBeggars(guest, false)
+checkSwordRemoval(guest, false)
 transfer()
 assert(guest.stone:GetUsedTimes() == 0 and resourceGuest.Get("Arcane") == 1)
 guest.active, guest.networked = 0, 0
 checkBeggars(guest, true)
+checkSwordRemoval(guest, true)
 assert(guest.stone:GetUsedTimes() == -9)
 resourceGuest.Set("Arcane", 5)
 assert(resourceGuest.Get("Arcane") == 5 and guest.resourceEvents() == events + 1)
